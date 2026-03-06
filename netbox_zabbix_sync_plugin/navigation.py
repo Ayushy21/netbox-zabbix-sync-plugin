@@ -23,6 +23,14 @@ runner_buttons = [
     )
 ]
 
+actions_items = (
+    PluginMenuItem(
+        link="plugins:netbox_zabbix_sync_plugin:schedule_synchronization",
+        link_text="Schedule Synchronization",
+        permissions=["netbox_zabbix_sync_plugin.view_synchronizationrunner"],
+    ),
+)
+
 settings_items = (
     PluginMenuItem(
         link="plugins:netbox_zabbix_sync_plugin:synchronizationrunner_list",
@@ -39,6 +47,9 @@ settings_items = (
 
 menu = PluginMenu(
     label="NetBox Zabbix Sync",
-    groups=(("Settings", settings_items),),
+    groups=(
+        ("Actions", actions_items),
+        ("Settings", settings_items),
+    ),
     icon_class="mdi mdi-sync",
 )

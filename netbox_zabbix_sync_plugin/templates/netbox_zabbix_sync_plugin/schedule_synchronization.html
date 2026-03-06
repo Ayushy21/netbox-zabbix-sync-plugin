@@ -1,0 +1,55 @@
+{% extends 'generic/object_edit.html' %}
+{% load form_helpers %}
+
+{% block title %}Schedule Synchronization{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+    <form action="" method="post" enctype="multipart/form-data" class="form form-horizontal">
+      {% csrf_token %}
+
+      <div class="card">
+        <div class="card-header">
+          <strong>Schedule Synchronization Job</strong>
+        </div>
+        <div class="card-body">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <h5 class="card-title">Runner Configuration</h5>
+          <p class="text-muted">Select the runner and optional settings for this synchronization.</p>
+
+          {% render_field form.runner %}
+          {% render_field form.settings %}
+
+          <hr class="my-4">
+
+          <h5 class="card-title">Device Filters</h5>
+          <p class="text-muted">
+            Select which devices to synchronize. You can filter by specific devices,
+            device types, sites, or site groups. At least one filter must be selected.
+          </p>
+
+          {% render_field form.device %}
+          {% render_field form.device_type %}
+          {% render_field form.site %}
+          {% render_field form.site_group %}
+        </div>
+      </div>
+
+      <div class="text-end my-3">
+        <a href="{% url 'plugins:netbox_zabbix_sync_plugin:synchronizationrunner_list' %}" class="btn btn-outline-secondary">
+          Cancel
+        </a>
+        <button type="submit" name="_schedule" class="btn btn-primary">
+          <i class="mdi mdi-calendar-clock"></i> Schedule Synchronization
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

@@ -2,6 +2,7 @@
 Views for NetBox Zabbix Sync Plugin.
 """
 
+from .synchronization import ScheduleSynchronizationView
 from .synchronization_runner import (
     SynchronizationRunnerBulkDeleteView,
     SynchronizationRunnerBulkEditView,
@@ -22,6 +23,7 @@ from .synchronization_settings import (
 )
 
 __all__ = (
+    "ScheduleSynchronizationView",
     "SynchronizationSettingsView",
     "SynchronizationSettingsListView",
     "SynchronizationSettingsEditView",

@@ -14,6 +14,12 @@ from netbox.views.generic import ObjectChangeLogView
 from . import models, views
 
 urlpatterns = (
+    # Synchronization - Schedule view
+    path(
+        "schedule-synchronization/",
+        views.ScheduleSynchronizationView.as_view(),
+        name="schedule_synchronization",
+    ),
     # SynchronizationSettings - List view
     path(
         "synchronization-settings/",
