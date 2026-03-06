@@ -352,7 +352,7 @@ class Query(graphene.ObjectType):
    * Rely on f-strings for string interpolation.
 
 2. **Database Migrations**:
-   * Remind the user to run `python manage.py makemigrations my_plugin` and `python manage.py migrate` after creating or altering a model. DO NOT attempt to write initial migration files by hand unless explicitly requested. DO NOT RUN MAKE MIGRATIONS OR MIGRATE COMMANDS YOURSELF. This is a task for the user to execute in their local environment.
+   * DO NOT attempt to write initial migration files by hand unless explicitly requested. DO NOT RUN MAKE MIGRATIONS OR MIGRATE COMMANDS YOURSELF. This is a task for the user to execute in their local environment. Remind the user to run `python manage.py makemigrations my_plugin` and `python manage.py migrate` after creating or altering a model.
 
 3. **String Constants & Choices**:
    * Use Django's `models.TextChoices` for choice fields, rather than raw tuples. Keep choice definitions cleanly grouped inside or near the model classes.

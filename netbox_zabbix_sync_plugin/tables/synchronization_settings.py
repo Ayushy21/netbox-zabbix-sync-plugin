@@ -19,7 +19,7 @@ class SynchronizationSettingsTable(NetBoxTable):
     """Table for displaying SynchronizationSettings objects in list views."""
 
     name = tables.Column(linkify=True)
-    remote_runner_url = tables.Column(verbose_name="Remote Runner URL")
+    runner = tables.Column(linkify=True, verbose_name="Runner")
     configuration = tables.columns.JSONColumn(verbose_name="Configuration")
     tags = TagColumn(url_name="plugins:netbox_zabbix_sync_plugin:synchronizationsettings_list")
 
@@ -29,8 +29,7 @@ class SynchronizationSettingsTable(NetBoxTable):
             "pk",
             "id",
             "name",
-            "remote_runner_url",
-            "remote_runner_token",
+            "runner",
             "configuration",
             "tags",
             "created",
@@ -39,5 +38,5 @@ class SynchronizationSettingsTable(NetBoxTable):
         )
         default_columns = (
             "name",
-            "remote_runner_url",
+            "runner",
         )

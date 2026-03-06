@@ -23,10 +23,8 @@ class SynchronizationSettingsSerializer(NetBoxModelSerializer):
     url = serializers.HyperlinkedIdentityField(
         view_name="plugins-api:netbox_zabbix_sync_plugin-api:synchronizationsettings-detail"
     )
-    configuration = serializers.JSONField(
-        required=False,
-        allow_null=True
-    )
+    runner = serializers.SerializerMethodField(read_only=True)
+    configuration = serializers.JSONField(required=False, allow_null=True)
 
     class Meta:
         model = SynchronizationSettings
@@ -35,8 +33,7 @@ class SynchronizationSettingsSerializer(NetBoxModelSerializer):
             "url",
             "display",
             "name",
-            "remote_runner_url",
-            "remote_runner_token",
+            "runner",
             "configuration",
             "tags",
             "custom_fields",
@@ -49,3 +46,14 @@ class SynchronizationSettingsSerializer(NetBoxModelSerializer):
             "display",
             "name",
         )
+
+    def get_runner(self, obj):
+        """Return nested runner information."""
+        if obj.runner:
+            return {
+                "id": obj.runner.id,
+                "url": self.context["request"].build_absolute_uri(obj.runner.get_absolute_url()),
+                "display": str(obj.runner),
+                "name": obj.runner.name,
+            }
+        return None

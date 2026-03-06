@@ -14,20 +14,10 @@
             <td>{{ object.name }}</td>
           </tr>
           <tr>
-            <th scope="row">Remote Runner URL</th>
+            <th scope="row">Runner</th>
             <td>
-              {% if object.remote_runner_url %}
-                {{ object.remote_runner_url }}
-              {% else %}
-                <span class="text-muted">&mdash;</span>
-              {% endif %}
-            </td>
-          </tr>
-          <tr>
-            <th scope="row">Remote Runner Token</th>
-            <td>
-              {% if object.remote_runner_token %}
-                <span class="text-muted">(configured)</span>
+              {% if object.runner %}
+                <a href="{{ object.runner.get_absolute_url }}">{{ object.runner }}</a>
               {% else %}
                 <span class="text-muted">&mdash;</span>
               {% endif %}

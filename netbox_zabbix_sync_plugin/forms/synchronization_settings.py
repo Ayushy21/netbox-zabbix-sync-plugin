@@ -12,22 +12,27 @@ from netbox.forms import (
     NetBoxModelForm,
     NetBoxModelImportForm,
 )
-from utilities.forms.fields import CommentField
+from utilities.forms.fields import CommentField, DynamicModelChoiceField
 
-from ..models import SynchronizationSettings
+from ..models import SynchronizationRunner, SynchronizationSettings
 
 
 class SynchronizationSettingsForm(NetBoxModelForm):
     """Form for creating and editing SynchronizationSettings objects."""
 
+    runner = DynamicModelChoiceField(
+        queryset=SynchronizationRunner.objects.all(),
+        required=False,
+        label="Runner",
+        help_text="Optional synchronization runner for this configuration",
+    )
     comments = CommentField()
 
     class Meta:
         model = SynchronizationSettings
         fields = (
             "name",
-            "remote_runner_url",
-            "remote_runner_token",
+            "runner",
             "configuration",
             "tags",
             "comments",
@@ -45,21 +50,29 @@ class SynchronizationSettingsFilterForm(NetBoxModelFilterSetForm):
 
     model = SynchronizationSettings
 
-    name = forms.CharField(
+    name = forms.CharField(required=False, label="Name")
+    runner_id = DynamicModelChoiceField(
+        queryset=SynchronizationRunner.objects.all(),
         required=False,
-        label="Name"
+        label="Runner",
     )
 
 
 class SynchronizationSettingsImportForm(NetBoxModelImportForm):
     """Form for importing SynchronizationSettings via CSV."""
 
+    runner = forms.ModelChoiceField(
+        queryset=SynchronizationRunner.objects.all(),
+        to_field_name="name",
+        required=False,
+        help_text="Runner name",
+    )
+
     class Meta:
         model = SynchronizationSettings
         fields = (
             "name",
-            "remote_runner_url",
-            "remote_runner_token",
+            "runner",
             "configuration",
         )
 
@@ -69,22 +82,15 @@ class SynchronizationSettingsBulkEditForm(NetBoxModelBulkEditForm):
 
     model = SynchronizationSettings
 
-    remote_runner_url = forms.URLField(
+    runner = DynamicModelChoiceField(
+        queryset=SynchronizationRunner.objects.all(),
         required=False,
-        label="Remote Runner URL"
+        label="Runner",
     )
-    remote_runner_token = forms.CharField(
-        required=False,
-        label="Remote Runner Token"
-    )
-    configuration = forms.JSONField(
-        required=False,
-        label="Configuration"
-    )
+    configuration = forms.JSONField(required=False, label="Configuration")
 
     class Meta:
         nullable_fields = (
-            "remote_runner_url",
-            "remote_runner_token",
+            "runner",
             "configuration",
         )

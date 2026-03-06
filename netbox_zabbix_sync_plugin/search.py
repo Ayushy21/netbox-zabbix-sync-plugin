@@ -7,7 +7,7 @@ global search. See: https://docs.netbox.dev/en/stable/plugins/development/search
 
 from netbox.search import SearchIndex
 
-from .models import SynchronizationSettings
+from .models import SynchronizationRunner, SynchronizationSettings
 
 
 class SynchronizationSettingsIndex(SearchIndex):
@@ -36,16 +36,37 @@ class SynchronizationSettingsIndex(SearchIndex):
     #   5000 - Comments field
     fields = (
         ("name", 100),  # Primary identifier
-        ("remote_runner_url", 200),  # Secondary identifier
         ("configuration", 2000),  # Other discrete attribute
     )
 
     # Optional: Fields to display in search results (not indexed, just shown)
     # These help users identify the correct result
     # Foreign key fields are automatically prefetched for efficiency
-    display_attrs = ("remote_runner_url",)
+    display_attrs = ("runner",)
+
+
+class SynchronizationRunnerIndex(SearchIndex):
+    """
+    Search index for SynchronizationRunner model.
+
+    This enables SynchronizationRunner objects to appear in NetBox's global
+    search results.
+    """
+
+    model = SynchronizationRunner
+
+    fields = (
+        ("name", 100),  # Primary identifier
+        ("description", 500),  # Description field
+        ("url", 200),  # Secondary identifier
+    )
+
+    display_attrs = ("url", "device")
 
 
 # Register all search indexes for this plugin
 # The PluginConfig will automatically load these indexes
-indexes = (SynchronizationSettingsIndex,)
+indexes = (
+    SynchronizationSettingsIndex,
+    SynchronizationRunnerIndex,
+)

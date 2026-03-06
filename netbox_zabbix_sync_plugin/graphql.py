@@ -11,7 +11,7 @@ https://strawberry.rocks/
 import strawberry
 import strawberry_django
 
-from .models import SynchronizationSettings
+from .models import SynchronizationRunner, SynchronizationSettings
 
 
 @strawberry_django.type(
@@ -24,14 +24,26 @@ class SynchronizationSettingsType:
     pass
 
 
+@strawberry_django.type(
+    SynchronizationRunner,
+    fields="__all__",
+)
+class SynchronizationRunnerType:
+    """GraphQL type for SynchronizationRunner model."""
+
+    pass
+
+
 @strawberry.type(name="Query")
-class SynchronizationSettingsQuery:
+class NetBoxZabbixSyncQuery:
     """GraphQL queries for NetBox Zabbix Sync Plugin."""
 
     synchronizationsettings: SynchronizationSettingsType = strawberry_django.field()
     synchronizationsettings_list: list[SynchronizationSettingsType] = strawberry_django.field()
+    synchronizationrunner: SynchronizationRunnerType = strawberry_django.field()
+    synchronizationrunner_list: list[SynchronizationRunnerType] = strawberry_django.field()
 
 
 schema = [
-    SynchronizationSettingsQuery,
+    NetBoxZabbixSyncQuery,
 ]

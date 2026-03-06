@@ -11,21 +11,21 @@ https://django-filter.readthedocs.io/
 import django_filters
 from netbox.filtersets import NetBoxModelFilterSet
 
-from ..models import SynchronizationSettings
+from ..models import SynchronizationRunner, SynchronizationSettings
 
 
 class SynchronizationSettingsFilterSet(NetBoxModelFilterSet):
     """Filterset for SynchronizationSettings model."""
 
-    name = django_filters.CharFilter(
-        field_name="name",
-        lookup_expr="icontains",
-        label="Name"
+    name = django_filters.CharFilter(field_name="name", lookup_expr="icontains", label="Name")
+    runner_id = django_filters.ModelMultipleChoiceFilter(
+        queryset=SynchronizationRunner.objects.all(), label="Runner (ID)"
     )
-    remote_runner_url = django_filters.CharFilter(
-        field_name="remote_runner_url",
-        lookup_expr="icontains",
-        label="Remote Runner URL"
+    runner = django_filters.ModelMultipleChoiceFilter(
+        field_name="runner__name",
+        queryset=SynchronizationRunner.objects.all(),
+        to_field_name="name",
+        label="Runner (name)",
     )
 
     class Meta:
@@ -33,12 +33,9 @@ class SynchronizationSettingsFilterSet(NetBoxModelFilterSet):
         fields = (
             "id",
             "name",
-            "remote_runner_url",
-            "remote_runner_token",
+            "runner",
         )
 
     def search(self, queryset, name, value):
         """Override search to search across multiple fields."""
-        return queryset.filter(
-            name__icontains=value
-        )
+        return queryset.filter(name__icontains=value)

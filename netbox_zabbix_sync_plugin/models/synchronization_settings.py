@@ -18,28 +18,26 @@ class SynchronizationSettings(NetBoxModel):
     Model for storing synchronization settings between NetBox and Zabbix.
 
     This model allows users to configure multiple synchronization profiles with
-    optional remote runner configurations and custom JSON-based settings.
+    optional runner configurations and custom JSON-based settings.
     """
 
     name = models.CharField(
         max_length=100,
         unique=True,
-        help_text="Unique name for this synchronization configuration"
+        help_text="Unique name for this synchronization configuration",
     )
-    remote_runner_url = models.URLField(
-        max_length=200,
+    runner = models.ForeignKey(
+        to="netbox_zabbix_sync_plugin.SynchronizationRunner",
+        on_delete=models.SET_NULL,
+        null=True,
         blank=True,
-        help_text="Optional URL for remote runner service"
-    )
-    remote_runner_token = models.CharField(
-        max_length=255,
-        blank=True,
-        help_text="Optional authentication token for remote runner"
+        related_name="synchronization_settings",
+        help_text="Optional synchronization runner for this configuration",
     )
     configuration = models.JSONField(
         default=dict,
         blank=True,
-        help_text="JSON configuration for synchronization settings"
+        help_text="JSON configuration for synchronization settings",
     )
 
     class Meta:
@@ -54,5 +52,5 @@ class SynchronizationSettings(NetBoxModel):
     def get_absolute_url(self) -> str:
         return reverse(
             "plugins:netbox_zabbix_sync_plugin:synchronizationsettings",
-            args=[self.pk]
+            args=[self.pk],
         )
