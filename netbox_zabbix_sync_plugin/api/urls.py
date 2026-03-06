@@ -10,12 +10,11 @@ https://www.django-rest-framework.org/api-guide/routers/
 
 from netbox.api.routers import NetBoxRouter
 
-from .views import Netbox_Zabbix_SyncViewSet
+from .views import SynchronizationSettingsViewSet
 
 app_name = "netbox_zabbix_sync_plugin"
 
 router = NetBoxRouter()
-router.register("netbox-zabbix-syncs", Netbox_Zabbix_SyncViewSet)
+router.register("synchronization-settings", SynchronizationSettingsViewSet)
 
 urlpatterns = router.urls
-

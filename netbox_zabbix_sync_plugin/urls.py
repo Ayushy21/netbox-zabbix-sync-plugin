@@ -14,15 +14,59 @@ from netbox.views.generic import ObjectChangeLogView
 from . import models, views
 
 urlpatterns = (
-    path("netbox-zabbix-syncs/", views.Netbox_Zabbix_SyncListView.as_view(), name="netboxzabbixsync_list"),
-    path("netbox-zabbix-syncs/add/", views.Netbox_Zabbix_SyncEditView.as_view(), name="netboxzabbixsync_add"),
-    path("netbox-zabbix-syncs/<int:pk>/", views.Netbox_Zabbix_SyncView.as_view(), name="netboxzabbixsync"),
-    path("netbox-zabbix-syncs/<int:pk>/edit/", views.Netbox_Zabbix_SyncEditView.as_view(), name="netboxzabbixsync_edit"),
-    path("netbox-zabbix-syncs/<int:pk>/delete/", views.Netbox_Zabbix_SyncDeleteView.as_view(), name="netboxzabbixsync_delete"),
+    # List view
     path(
-        "netbox-zabbix-syncs/<int:pk>/changelog/",
+        "synchronization-settings/",
+        views.SynchronizationSettingsListView.as_view(),
+        name="synchronizationsettings_list",
+    ),
+    # Add view
+    path(
+        "synchronization-settings/add/",
+        views.SynchronizationSettingsEditView.as_view(),
+        name="synchronizationsettings_add",
+    ),
+    # Bulk import view
+    path(
+        "synchronization-settings/import/",
+        views.SynchronizationSettingsBulkImportView.as_view(),
+        name="synchronizationsettings_import",
+    ),
+    # Bulk edit view
+    path(
+        "synchronization-settings/edit/",
+        views.SynchronizationSettingsBulkEditView.as_view(),
+        name="synchronizationsettings_bulk_edit",
+    ),
+    # Bulk delete view
+    path(
+        "synchronization-settings/delete/",
+        views.SynchronizationSettingsBulkDeleteView.as_view(),
+        name="synchronizationsettings_bulk_delete",
+    ),
+    # Detail view
+    path(
+        "synchronization-settings/<int:pk>/",
+        views.SynchronizationSettingsView.as_view(),
+        name="synchronizationsettings",
+    ),
+    # Edit view
+    path(
+        "synchronization-settings/<int:pk>/edit/",
+        views.SynchronizationSettingsEditView.as_view(),
+        name="synchronizationsettings_edit",
+    ),
+    # Delete view
+    path(
+        "synchronization-settings/<int:pk>/delete/",
+        views.SynchronizationSettingsDeleteView.as_view(),
+        name="synchronizationsettings_delete",
+    ),
+    # Changelog view
+    path(
+        "synchronization-settings/<int:pk>/changelog/",
         ObjectChangeLogView.as_view(),
-        name="netboxzabbixsync_changelog",
-        kwargs={"model": models.Netbox_Zabbix_Sync},
+        name="synchronizationsettings_changelog",
+        kwargs={"model": models.SynchronizationSettings},
     ),
 )
