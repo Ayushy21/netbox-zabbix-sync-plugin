@@ -49,8 +49,8 @@ No additional Python packages are required beyond NetBox's core dependencies.
 This plugin provides a REST API endpoint for managing netbox_zabbix_sync
 resources:
 
-- `/api/plugins/netbox_zabbix_sync_plugin/netbox-zabbix-syncs/` - List and
-  create Netbox_Zabbix_Sync objects
+- `/api/plugins/netbox-zabbix-sync/netbox-zabbix-syncs/` - List and create
+  Netbox_Zabbix_Sync objects
 
 ## GraphQL
 
