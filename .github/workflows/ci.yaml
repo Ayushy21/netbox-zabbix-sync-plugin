@@ -115,7 +115,7 @@ jobs:
       - name: Install plugin
         working-directory: plugin
         run: |
-          pip install -e . --no-deps
+          pip install -e .
 
       - name: Configure NetBox
         working-directory: netbox/netbox
