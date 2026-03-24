@@ -41,6 +41,7 @@ class SynchronizationRunnerListView(generic.ObjectListView):
     queryset = models.SynchronizationRunner.objects.all()
     table = tables.SynchronizationRunnerTable
     filterset = filtersets.SynchronizationRunnerFilterSet
+    filterset_form = forms.SynchronizationRunnerFilterForm
 
 
 class SynchronizationRunnerEditView(generic.ObjectEditView):
