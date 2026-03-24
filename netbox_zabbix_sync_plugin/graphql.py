@@ -11,25 +11,27 @@ https://strawberry.rocks/
 import strawberry
 import strawberry_django
 
-from .models import SynchronizationRunner, SynchronizationSettings
-
-
-@strawberry_django.type(
-    SynchronizationSettings,
-    fields="__all__",
-)
-class SynchronizationSettingsType:
-    """GraphQL type for SynchronizationSettings model."""
-
-    pass
+from .models import SynchronizationRunner
 
 
 @strawberry_django.type(
     SynchronizationRunner,
-    fields="__all__",
+    fields=[
+        "id",
+        "name",
+        "description",
+        "url",
+        "tags",
+        "custom_fields",
+        "created",
+        "last_updated",
+    ],
 )
 class SynchronizationRunnerType:
-    """GraphQL type for SynchronizationRunner model."""
+    """GraphQL type for SynchronizationRunner model.
+
+    Note: ``token`` is deliberately excluded to prevent leaking the HMAC secret.
+    """
 
     pass
 
@@ -38,8 +40,6 @@ class SynchronizationRunnerType:
 class NetBoxZabbixSyncQuery:
     """GraphQL queries for NetBox Zabbix Sync Plugin."""
 
-    synchronizationsettings: SynchronizationSettingsType = strawberry_django.field()
-    synchronizationsettings_list: list[SynchronizationSettingsType] = strawberry_django.field()
     synchronizationrunner: SynchronizationRunnerType = strawberry_django.field()
     synchronizationrunner_list: list[SynchronizationRunnerType] = strawberry_django.field()
 

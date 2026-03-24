@@ -1,22 +1,9 @@
-from dcim.models import Device
-from django.urls import reverse
-from netbox.plugins import PluginTemplateExtension
+"""
+Template extensions for injecting content onto core NetBox views.
 
+The Zabbix tab is now implemented as a registered model view
+(see views/zabbix_tab.py) using register_model_view() + ViewTab.
+This file is kept for any future PluginTemplateExtension needs.
+"""
 
-class DeviceSynchronizeButton(PluginTemplateExtension):
-    models = ["dcim.device"]
-
-    def buttons(self):
-        object: Device = self.context["object"]
-        url = reverse("plugins:netbox_zabbix_sync_plugin:schedule_synchronization")
-
-        return self.render(
-            "inc/devices/additional_buttons.html",
-            extra_context={
-                "url": url,
-                "object": object,
-            },
-        )
-
-
-template_extensions = [DeviceSynchronizeButton]
+template_extensions = []

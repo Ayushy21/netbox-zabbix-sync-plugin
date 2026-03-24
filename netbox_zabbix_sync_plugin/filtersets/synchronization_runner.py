@@ -9,7 +9,6 @@ https://django-filter.readthedocs.io/
 """
 
 import django_filters
-from dcim.models import Device
 from netbox.filtersets import NetBoxModelFilterSet
 
 from ..models import SynchronizationRunner
@@ -21,10 +20,6 @@ class SynchronizationRunnerFilterSet(NetBoxModelFilterSet):
     name = django_filters.CharFilter(field_name="name", lookup_expr="icontains", label="Name")
     description = django_filters.CharFilter(field_name="description", lookup_expr="icontains", label="Description")
     url = django_filters.CharFilter(field_name="url", lookup_expr="icontains", label="URL")
-    device_id = django_filters.ModelMultipleChoiceFilter(queryset=Device.objects.all(), label="Device (ID)")
-    device = django_filters.ModelMultipleChoiceFilter(
-        field_name="device__name", queryset=Device.objects.all(), to_field_name="name", label="Device (name)"
-    )
 
     class Meta:
         model = SynchronizationRunner
@@ -33,7 +28,6 @@ class SynchronizationRunnerFilterSet(NetBoxModelFilterSet):
             "name",
             "description",
             "url",
-            "device",
         )
 
     def search(self, queryset, name, value):

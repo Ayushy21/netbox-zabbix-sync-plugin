@@ -17,5 +17,5 @@ from ..serializers import SynchronizationRunnerSerializer
 class SynchronizationRunnerViewSet(NetBoxModelViewSet):
     """API viewset for SynchronizationRunner model."""
 
-    queryset = SynchronizationRunner.objects.prefetch_related("device", "tags")
+    queryset = SynchronizationRunner.objects.prefetch_related("tags")
     serializer_class = SynchronizationRunnerSerializer

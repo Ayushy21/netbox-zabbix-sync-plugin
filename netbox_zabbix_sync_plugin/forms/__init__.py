@@ -2,6 +2,13 @@
 Forms for NetBox Zabbix Sync Plugin.
 """
 
+from .setup_wizard import (
+    SYNC_CONFIG_CATEGORIES,
+    SYNC_CONFIG_DEFAULTS,
+    SetupWizardStep1Form,
+    SetupWizardStep2Form,
+    SetupWizardStep3Form,
+)
 from .synchronization import ScheduleSynchronizationForm
 from .synchronization_runner import (
     SynchronizationRunnerBulkEditForm,
@@ -9,19 +16,14 @@ from .synchronization_runner import (
     SynchronizationRunnerForm,
     SynchronizationRunnerImportForm,
 )
-from .synchronization_settings import (
-    SynchronizationSettingsBulkEditForm,
-    SynchronizationSettingsFilterForm,
-    SynchronizationSettingsForm,
-    SynchronizationSettingsImportForm,
-)
 
 __all__ = (
+    "SYNC_CONFIG_CATEGORIES",
+    "SYNC_CONFIG_DEFAULTS",
+    "SetupWizardStep1Form",
+    "SetupWizardStep2Form",
+    "SetupWizardStep3Form",
     "ScheduleSynchronizationForm",
-    "SynchronizationSettingsForm",
-    "SynchronizationSettingsFilterForm",
-    "SynchronizationSettingsImportForm",
-    "SynchronizationSettingsBulkEditForm",
     "SynchronizationRunnerForm",
     "SynchronizationRunnerFilterForm",
     "SynchronizationRunnerImportForm",

@@ -27,5 +27,9 @@ class Netbox_Zabbix_SyncConfig(PluginConfig):
     max_version = "4.5.99"
     graphql_schema = "graphql.schema"
 
+    def ready(self):
+        super().ready()
+        from . import jobs  # noqa: F401 — register SyncJob with NetBox's job system
+
 
 config = Netbox_Zabbix_SyncConfig

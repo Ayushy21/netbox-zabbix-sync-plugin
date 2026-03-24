@@ -5,7 +5,6 @@ For more information on NetBox forms, see:
 https://docs.netbox.dev/en/stable/plugins/development/forms/
 """
 
-from dcim.models import Device
 from django import forms
 from netbox.forms import (
     NetBoxModelBulkEditForm,
@@ -13,7 +12,7 @@ from netbox.forms import (
     NetBoxModelForm,
     NetBoxModelImportForm,
 )
-from utilities.forms.fields import CommentField, DynamicModelChoiceField
+from utilities.forms.fields import CommentField
 
 from ..models import SynchronizationRunner
 
@@ -21,12 +20,6 @@ from ..models import SynchronizationRunner
 class SynchronizationRunnerForm(NetBoxModelForm):
     """Form for creating and editing SynchronizationRunner objects."""
 
-    device = DynamicModelChoiceField(
-        queryset=Device.objects.all(),
-        required=False,
-        label="Device",
-        help_text="Optional device binding for this runner",
-    )
     comments = CommentField()
 
     class Meta:
@@ -36,7 +29,6 @@ class SynchronizationRunnerForm(NetBoxModelForm):
             "description",
             "url",
             "token",
-            "device",
             "tags",
             "comments",
         )
@@ -51,15 +43,10 @@ class SynchronizationRunnerFilterForm(NetBoxModelFilterSetForm):
     model = SynchronizationRunner
 
     name = forms.CharField(required=False, label="Name")
-    device_id = DynamicModelChoiceField(queryset=Device.objects.all(), required=False, label="Device")
 
 
 class SynchronizationRunnerImportForm(NetBoxModelImportForm):
     """Form for importing SynchronizationRunner via CSV."""
-
-    device = forms.ModelChoiceField(
-        queryset=Device.objects.all(), to_field_name="name", required=False, help_text="Device name"
-    )
 
     class Meta:
         model = SynchronizationRunner
@@ -68,7 +55,6 @@ class SynchronizationRunnerImportForm(NetBoxModelImportForm):
             "description",
             "url",
             "token",
-            "device",
         )
 
 
@@ -78,14 +64,12 @@ class SynchronizationRunnerBulkEditForm(NetBoxModelBulkEditForm):
     model = SynchronizationRunner
 
     description = forms.CharField(required=False, label="Description")
-    url = forms.URLField(required=False, label="URL")
+    url = forms.URLField(required=False, label="URL", assume_scheme="http")
     token = forms.CharField(required=False, label="Token", widget=forms.PasswordInput(render_value=True))
-    device = DynamicModelChoiceField(queryset=Device.objects.all(), required=False, label="Device")
 
     class Meta:
         nullable_fields = (
             "description",
             "url",
             "token",
-            "device",
         )

@@ -30,9 +30,9 @@ classifiers = [
 ]
 
 requires-python = ">=3.12.0"
-
-[project.optional-dependencies]
-test = ["check-manifest==0.51", "ruff==0.14.14", "pytest==9.0.2"]
+dependencies = [
+    "zabbix_utils>=2.0.0",
+]
 
 [project.urls]
 Documentation = "https://github.com/thenetworkguy/netbox-zabbix-sync-plugin/blob/main/README.md"
@@ -69,8 +69,21 @@ include = ["netbox_zabbix_sync_plugin*"]
 netbox_zabbix_sync_plugin = ["templates/**", "static/**", "locale/**/*.mo"]
 
 [dependency-groups]
-dev = ["netbox-types>=4.5.4", "ruff>=0.14.14", "ty>=0.0.21"]
+dev = [
+    "hypothesis",
+    "netbox-types>=4.5.4",
+    "requests",
+    "ruff>=0.14.14",
+    "ty>=0.0.21",
+    "pytest>=9.0.2",
+]
 test = ["pre-commit>=4.5.1"]
 
 [tool.ty.src]
 exclude = ["build/**", "netbox_zabbix_sync_plugin/testing/**"]
+
+[tool.uv]
+# Use pre-built psycopg binary instead of building from source (no pg_config needed)
+override-dependencies = [
+    "psycopg[binary]>=3.2",
+]

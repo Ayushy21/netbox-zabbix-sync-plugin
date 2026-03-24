@@ -19,7 +19,6 @@ class SynchronizationRunnerTable(NetBoxTable):
     """Table for displaying SynchronizationRunner objects in list views."""
 
     name = tables.Column(linkify=True)
-    device = tables.Column(linkify=True)
     url = tables.Column(verbose_name="URL")
     tags = TagColumn(url_name="plugins:netbox_zabbix_sync_plugin:synchronizationrunner_list")
 
@@ -31,7 +30,6 @@ class SynchronizationRunnerTable(NetBoxTable):
             "name",
             "description",
             "url",
-            "device",
             "tags",
             "created",
             "last_updated",
@@ -41,5 +39,4 @@ class SynchronizationRunnerTable(NetBoxTable):
             "name",
             "description",
             "url",
-            "device",
         )

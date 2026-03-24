@@ -1,0 +1,44 @@
+{% extends 'generic/_base.html' %}
+{% load form_helpers %}
+
+{% block title %}Setup Wizard — Step 1 of 3{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+    <form action="" method="post" class="form form-horizontal">
+      {% csrf_token %}
+
+      <div class="card">
+        <div class="card-header">
+          <strong>Step 1: Webserver Connection</strong>
+        </div>
+        <div class="card-body">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <p class="text-muted">
+            Enter the URL and HMAC token for the netbox-zabbix-sync webserver.
+            A connectivity test will be performed to verify the connection.
+          </p>
+
+          {% render_field form.url %}
+          {% render_field form.token %}
+        </div>
+      </div>
+
+      <div class="text-end my-3">
+        <a href="{% url 'plugins:netbox_zabbix_sync_plugin:synchronizationrunner_list' %}" class="btn btn-outline-secondary">
+          Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+          Test Connection &amp; Continue
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

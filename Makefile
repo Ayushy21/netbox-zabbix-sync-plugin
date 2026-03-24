@@ -1,17 +1,26 @@
 sources = netbox_zabbix_sync_plugin
 
-.PHONY: test format lint unittest pre-commit clean
-test: format lint unittest
+.PHONY: test format lint typecheck unittest pre-commit clean sync
+test: format lint typecheck unittest
+
+sync:
+	uv sync --dev
 
 format:
-	ruff check --select I --fix $(sources) tests
-	ruff format $(sources) tests
+	uv run ruff check --select I --fix $(sources) tests
+	uv run ruff format $(sources) tests
 
 lint:
-	ruff check $(sources) tests
+	uv run ruff check $(sources) tests
+
+typecheck:
+	uv run ty check $(sources)
+
+unittest:
+	uv run pytest $(sources)/tests
 
 pre-commit:
-	pre-commit run --all-files
+	uv run pre-commit run --all-files
 
 clean:
 	rm -rf *.egg-info

@@ -1,0 +1,127 @@
+{% extends 'generic/_base.html' %}
+{% load form_helpers %}
+
+{% block title %}Edit Sync Configuration — {{ runner.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+    <form action="" method="post" class="form form-horizontal">
+      {% csrf_token %}
+
+      <div class="card">
+        <div class="card-header">
+          <strong>Edit Sync Configuration</strong>
+        </div>
+        <div class="card-body">
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+              {{ form.non_field_errors }}
+            </div>
+          {% endif %}
+
+          <h5 class="card-title mt-3">General</h5>
+          {% render_field form.templates_config_context %}
+          {% render_field form.templates_config_context_overrule %}
+          <div class="form-text text-muted mb-3">
+            When enabled, templates from Config Context override the template custom field value.
+          </div>
+          {% render_field form.template_cf %}
+          {% render_field form.device_cf %}
+          {% render_field form.proxy_cf %}
+          <div class="form-text text-muted mb-3">
+            Requires a custom field on devices. Leave empty to disable proxy assignment.
+          </div>
+          {% render_field form.proxy_group_cf %}
+          <div class="form-text text-muted mb-3">
+            Requires a custom field on devices. Leave empty to disable proxy group assignment.
+            Only works with Zabbix 7.0+.
+          </div>
+          {% render_field form.description %}
+          {% render_field form.description_dt_format %}
+          {% render_field form.clustering %}
+          {% render_field form.create_hostgroups %}
+          {% render_field form.create_journal %}
+
+          <hr class="my-3">
+          <h5 class="card-title">Hostgroups</h5>
+          {% render_field form.hostgroup_format %}
+          {% render_field form.traverse_regions %}
+          {% render_field form.traverse_site_groups %}
+          {% render_field form.extended_site_properties %}
+          <div class="form-text text-muted mb-3">
+            Traverse regions and site groups add parent hierarchy to host group names.
+            Extended site properties include latitude/longitude in host group format.
+          </div>
+
+          <hr class="my-3">
+          <h5 class="card-title">Inventory</h5>
+          {% render_field form.inventory_mode %}
+          {% render_field form.inventory_sync %}
+          {% render_field form.device_inventory_map %}
+          {% render_field form.vm_inventory_map %}
+          <div class="form-text text-muted mb-3">
+            Inventory maps are JSON objects mapping NetBox fields to Zabbix inventory fields.
+            Only used when inventory_mode is not "disabled".
+          </div>
+
+          <hr class="my-3">
+          <h5 class="card-title">Usermacros</h5>
+          {% render_field form.usermacro_sync %}
+          {% render_field form.device_usermacro_map %}
+          {% render_field form.vm_usermacro_map %}
+          <div class="form-text text-muted mb-3">
+            Usermacro maps are JSON objects mapping NetBox fields to Zabbix user macros.
+            "Disabled" = no sync, "Enabled" = sync mapped macros, "Full" = sync all and remove unmanaged.
+          </div>
+
+          <hr class="my-3">
+          <h5 class="card-title">Tags</h5>
+          {% render_field form.tag_sync %}
+          {% render_field form.tag_lower %}
+          {% render_field form.tag_name %}
+          {% render_field form.tag_value %}
+          {% render_field form.device_tag_map %}
+          {% render_field form.vm_tag_map %}
+          <div class="form-text text-muted mb-3">
+            Tag maps are JSON objects mapping NetBox fields to Zabbix tag names.
+            tag_name and tag_value control the default tag applied to all synced hosts.
+          </div>
+
+          <hr class="my-3">
+          <h5 class="card-title">VM Settings</h5>
+          {% render_field form.sync_vms %}
+          {% render_field form.vm_hostgroup_format %}
+
+          <hr class="my-3">
+          <h5 class="card-title">Device Lifecycle</h5>
+          {% render_field form.zabbix_device_removal %}
+          {% render_field form.zabbix_device_disable %}
+          <div class="form-text text-muted mb-3">
+            JSON lists of NetBox device statuses. Devices matching removal statuses are deleted from Zabbix.
+            Devices matching disable statuses are disabled in Zabbix.
+          </div>
+
+          <hr class="my-3">
+          <h5 class="card-title">Device Filtering</h5>
+          {% render_field form.full_proxy_sync %}
+          {% render_field form.nb_device_filter %}
+          {% render_field form.nb_vm_filter %}
+          <div class="form-text text-muted mb-3">
+            JSON filter objects passed to the NetBox API to limit which devices/VMs are synced.
+          </div>
+        </div>
+      </div>
+
+      <div class="text-end my-3">
+        <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_config' pk=runner.pk %}" class="btn btn-outline-secondary">
+          Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+          Save Changes
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

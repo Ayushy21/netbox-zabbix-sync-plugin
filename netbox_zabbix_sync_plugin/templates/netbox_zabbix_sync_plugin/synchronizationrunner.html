@@ -14,16 +14,6 @@
             <td>{{ object.name }}</td>
           </tr>
           <tr>
-            <th scope="row">Type</th>
-            <td>
-              {% if object.url %}
-                <span class="badge bg-primary">Remote</span>
-              {% else %}
-                <span class="badge bg-success">Local</span>
-              {% endif %}
-            </td>
-          </tr>
-          <tr>
             <th scope="row">Description</th>
             <td>
               {% if object.description %}
@@ -53,18 +43,58 @@
               {% endif %}
             </td>
           </tr>
-          <tr>
-            <th scope="row">Device</th>
-            <td>
-              {% if object.device %}
-                <a href="{{ object.device.get_absolute_url }}">{{ object.device }}</a>
-              {% else %}
-                <span class="text-muted">&mdash;</span>
-              {% endif %}
-            </td>
-          </tr>
         </table>
       </div>
+
+      <div class="card mt-3">
+        <h5 class="card-header">Configuration</h5>
+        <div class="card-body">
+          {% if object.url and object.token %}
+            <a href="{% url 'plugins:netbox_zabbix_sync_plugin:connect_config' pk=object.pk %}" class="btn btn-sm btn-outline-primary me-2">
+              Connect Config
+            </a>
+            <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_config' pk=object.pk %}" class="btn btn-sm btn-outline-primary">
+              Sync Config
+            </a>
+          {% else %}
+            <span class="text-muted">Configure URL and token to manage runner configuration.</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="card mt-3">
+        <h5 class="card-header">Sync Schedule</h5>
+        <div class="card-body">
+          {% if object.url and object.token %}
+            {% if scheduled_job %}
+              <table class="table table-hover attr-table mb-3">
+                <tr>
+                  <th scope="row">Status</th>
+                  <td>
+                    <span class="badge text-bg-info">{{ scheduled_job.get_status_display }}</span>
+                  </td>
+                </tr>
+                <tr>
+                  <th scope="row">Interval</th>
+                  <td>{{ schedule_interval_label|default:"—" }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Next Run</th>
+                  <td>{{ scheduled_job.scheduled|default:"—" }}</td>
+                </tr>
+              </table>
+            {% else %}
+              <p class="text-muted">No sync schedule is active.</p>
+            {% endif %}
+            <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_schedule' pk=object.pk %}" class="btn btn-sm btn-outline-primary">
+              Manage Schedule
+            </a>
+          {% else %}
+            <span class="text-muted">Configure URL and token to manage the sync schedule.</span>
+          {% endif %}
+        </div>
+      </div>
+
       {% include 'inc/panels/custom_fields.html' %}
     </div>
     <div class="col col-md-6">

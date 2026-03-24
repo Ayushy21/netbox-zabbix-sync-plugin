@@ -11,7 +11,6 @@ For Django REST Framework serializers, see:
 https://www.django-rest-framework.org/api-guide/serializers/
 """
 
-from dcim.api.serializers import DeviceSerializer
 from netbox.api.serializers import NetBoxModelSerializer
 from rest_framework import serializers
 
@@ -19,12 +18,17 @@ from ...models import SynchronizationRunner
 
 
 class SynchronizationRunnerSerializer(NetBoxModelSerializer):
-    """Serializer for SynchronizationRunner model."""
+    """Serializer for SynchronizationRunner model.
+
+    Note: ``token`` is deliberately excluded to prevent leaking the HMAC secret.
+    The model's ``url`` field (webserver URL) is exposed as ``webserver_url``
+    to avoid collision with DRF's HyperlinkedIdentityField ``url``.
+    """
 
     url = serializers.HyperlinkedIdentityField(
         view_name="plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-detail"
     )
-    device = DeviceSerializer(nested=True, required=False, allow_null=True)
+    webserver_url = serializers.CharField(source="url", read_only=True)
 
     class Meta:
         model = SynchronizationRunner
@@ -34,9 +38,7 @@ class SynchronizationRunnerSerializer(NetBoxModelSerializer):
             "display",
             "name",
             "description",
-            "url",
-            "token",
-            "device",
+            "webserver_url",
             "tags",
             "custom_fields",
             "created",

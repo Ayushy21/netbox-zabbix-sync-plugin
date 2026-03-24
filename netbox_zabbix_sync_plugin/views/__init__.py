@@ -2,6 +2,26 @@
 Views for NetBox Zabbix Sync Plugin.
 """
 
+from .bootstrap import BootstrapView
+from .connect_config import (
+    ConnectConfigEditView,
+    ConnectConfigView,
+)
+from .force_sync import (
+    DeviceForceSyncView,
+    VMForceSyncView,
+)
+from .setup_wizard import (
+    SetupWizardStep1View,
+    SetupWizardStep2View,
+    SetupWizardStep3View,
+)
+from .sync_config import (
+    SyncConfigDeleteKeyView,
+    SyncConfigEditView,
+    SyncConfigView,
+)
+from .sync_schedule import SyncScheduleView
 from .synchronization import ScheduleSynchronizationView
 from .synchronization_runner import (
     SynchronizationRunnerBulkDeleteView,
@@ -12,25 +32,24 @@ from .synchronization_runner import (
     SynchronizationRunnerListView,
     SynchronizationRunnerView,
 )
-from .synchronization_settings import (
-    SynchronizationSettingsBulkDeleteView,
-    SynchronizationSettingsBulkEditView,
-    SynchronizationSettingsBulkImportView,
-    SynchronizationSettingsDeleteView,
-    SynchronizationSettingsEditView,
-    SynchronizationSettingsListView,
-    SynchronizationSettingsView,
-)
+from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView
 
 __all__ = (
+    "BootstrapView",
+    "ConnectConfigView",
+    "ConnectConfigEditView",
+    "DeviceForceSyncView",
+    "VMForceSyncView",
+    "DeviceZabbixTabView",
+    "VMZabbixTabView",
+    "SetupWizardStep1View",
+    "SetupWizardStep2View",
+    "SetupWizardStep3View",
+    "SyncConfigView",
+    "SyncConfigEditView",
+    "SyncConfigDeleteKeyView",
+    "SyncScheduleView",
     "ScheduleSynchronizationView",
-    "SynchronizationSettingsView",
-    "SynchronizationSettingsListView",
-    "SynchronizationSettingsEditView",
-    "SynchronizationSettingsDeleteView",
-    "SynchronizationSettingsBulkImportView",
-    "SynchronizationSettingsBulkEditView",
-    "SynchronizationSettingsBulkDeleteView",
     "SynchronizationRunnerView",
     "SynchronizationRunnerListView",
     "SynchronizationRunnerEditView",

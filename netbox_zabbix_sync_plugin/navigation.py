@@ -7,14 +7,6 @@ https://docs.netbox.dev/en/stable/plugins/development/navigation/
 
 from netbox.plugins import PluginMenu, PluginMenuButton, PluginMenuItem
 
-settings_buttons = [
-    PluginMenuButton(
-        link="plugins:netbox_zabbix_sync_plugin:synchronizationsettings_add",
-        title="Add",
-        icon_class="mdi mdi-plus-thick",
-    )
-]
-
 runner_buttons = [
     PluginMenuButton(
         link="plugins:netbox_zabbix_sync_plugin:synchronizationrunner_add",
@@ -29,18 +21,24 @@ actions_items = (
         link_text="Schedule Synchronization",
         permissions=["netbox_zabbix_sync_plugin.view_synchronizationrunner"],
     ),
+    PluginMenuItem(
+        link="plugins:netbox_zabbix_sync_plugin:setup_wizard_step1",
+        link_text="Setup Wizard",
+        staff_only=True,
+    ),
+    PluginMenuItem(
+        link="plugins:netbox_zabbix_sync_plugin:bootstrap",
+        link_text="Bootstrap NetBox",
+        staff_only=True,
+    ),
 )
 
 settings_items = (
     PluginMenuItem(
         link="plugins:netbox_zabbix_sync_plugin:synchronizationrunner_list",
-        link_text="Synchronization Runners",
+        link_text="Runners",
         buttons=runner_buttons,
-    ),
-    PluginMenuItem(
-        link="plugins:netbox_zabbix_sync_plugin:synchronizationsettings_list",
-        link_text="Synchronization Settings",
-        buttons=settings_buttons,
+        staff_only=True,
     ),
 )
 

@@ -9,125 +9,36 @@ https://docs.djangoproject.com/en/stable/topics/http/urls/
 """
 
 from django.urls import path
-from netbox.views.generic import ObjectChangeLogView
+from netbox.views.generic import ObjectChangeLogView, ObjectJobsView
 
 from . import models, views
 
 urlpatterns = (
-    # Synchronization - Schedule view
-    path(
-        "schedule-synchronization/",
-        views.ScheduleSynchronizationView.as_view(),
-        name="schedule_synchronization",
-    ),
-    # SynchronizationSettings - List view
-    path(
-        "synchronization-settings/",
-        views.SynchronizationSettingsListView.as_view(),
-        name="synchronizationsettings_list",
-    ),
-    # SynchronizationSettings - Add view
-    path(
-        "synchronization-settings/add/",
-        views.SynchronizationSettingsEditView.as_view(),
-        name="synchronizationsettings_add",
-    ),
-    # SynchronizationSettings - Bulk import view
-    path(
-        "synchronization-settings/import/",
-        views.SynchronizationSettingsBulkImportView.as_view(),
-        name="synchronizationsettings_import",
-    ),
-    # SynchronizationSettings - Bulk edit view
-    path(
-        "synchronization-settings/edit/",
-        views.SynchronizationSettingsBulkEditView.as_view(),
-        name="synchronizationsettings_bulk_edit",
-    ),
-    # SynchronizationSettings - Bulk delete view
-    path(
-        "synchronization-settings/delete/",
-        views.SynchronizationSettingsBulkDeleteView.as_view(),
-        name="synchronizationsettings_bulk_delete",
-    ),
-    # SynchronizationSettings - Detail view
-    path(
-        "synchronization-settings/<int:pk>/",
-        views.SynchronizationSettingsView.as_view(),
-        name="synchronizationsettings",
-    ),
-    # SynchronizationSettings - Edit view
-    path(
-        "synchronization-settings/<int:pk>/edit/",
-        views.SynchronizationSettingsEditView.as_view(),
-        name="synchronizationsettings_edit",
-    ),
-    # SynchronizationSettings - Delete view
-    path(
-        "synchronization-settings/<int:pk>/delete/",
-        views.SynchronizationSettingsDeleteView.as_view(),
-        name="synchronizationsettings_delete",
-    ),
-    # SynchronizationSettings - Changelog view
-    path(
-        "synchronization-settings/<int:pk>/changelog/",
-        ObjectChangeLogView.as_view(),
-        name="synchronizationsettings_changelog",
-        kwargs={"model": models.SynchronizationSettings},
-    ),
-    # SynchronizationRunner - List view
-    path(
-        "synchronization-runners/",
-        views.SynchronizationRunnerListView.as_view(),
-        name="synchronizationrunner_list",
-    ),
-    # SynchronizationRunner - Add view
-    path(
-        "synchronization-runners/add/",
-        views.SynchronizationRunnerEditView.as_view(),
-        name="synchronizationrunner_add",
-    ),
-    # SynchronizationRunner - Bulk import view
-    path(
-        "synchronization-runners/import/",
-        views.SynchronizationRunnerBulkImportView.as_view(),
-        name="synchronizationrunner_import",
-    ),
-    # SynchronizationRunner - Bulk edit view
-    path(
-        "synchronization-runners/edit/",
-        views.SynchronizationRunnerBulkEditView.as_view(),
-        name="synchronizationrunner_bulk_edit",
-    ),
-    # SynchronizationRunner - Bulk delete view
-    path(
-        "synchronization-runners/delete/",
-        views.SynchronizationRunnerBulkDeleteView.as_view(),
-        name="synchronizationrunner_bulk_delete",
-    ),
-    # SynchronizationRunner - Detail view
-    path(
-        "synchronization-runners/<int:pk>/",
-        views.SynchronizationRunnerView.as_view(),
-        name="synchronizationrunner",
-    ),
-    # SynchronizationRunner - Edit view
-    path(
-        "synchronization-runners/<int:pk>/edit/",
-        views.SynchronizationRunnerEditView.as_view(),
-        name="synchronizationrunner_edit",
-    ),
-    # SynchronizationRunner - Delete view
-    path(
-        "synchronization-runners/<int:pk>/delete/",
-        views.SynchronizationRunnerDeleteView.as_view(),
-        name="synchronizationrunner_delete",
-    ),
-    # SynchronizationRunner - Changelog view
-    path(
-        "synchronization-runners/<int:pk>/changelog/",
-        ObjectChangeLogView.as_view(),
-        name="synchronizationrunner_changelog",
-        kwargs={"model": models.SynchronizationRunner},
-    ),
+    # ── Runners ──────────────────────────────────────────────
+    path("runners/", views.SynchronizationRunnerListView.as_view(), name="synchronizationrunner_list"),
+    path("runners/add/", views.SynchronizationRunnerEditView.as_view(), name="synchronizationrunner_add"),
+    path("runners/import/", views.SynchronizationRunnerBulkImportView.as_view(), name="synchronizationrunner_import"),
+    path("runners/edit/", views.SynchronizationRunnerBulkEditView.as_view(), name="synchronizationrunner_bulk_edit"),
+    path("runners/delete/", views.SynchronizationRunnerBulkDeleteView.as_view(), name="synchronizationrunner_bulk_delete"),
+    path("runners/<int:pk>/", views.SynchronizationRunnerView.as_view(), name="synchronizationrunner"),
+    path("runners/<int:pk>/edit/", views.SynchronizationRunnerEditView.as_view(), name="synchronizationrunner_edit"),
+    path("runners/<int:pk>/delete/", views.SynchronizationRunnerDeleteView.as_view(), name="synchronizationrunner_delete"),
+    path("runners/<int:pk>/changelog/", ObjectChangeLogView.as_view(), name="synchronizationrunner_changelog", kwargs={"model": models.SynchronizationRunner}),
+    path("runners/<int:pk>/jobs/", ObjectJobsView.as_view(), name="synchronizationrunner_jobs", kwargs={"model": models.SynchronizationRunner}),
+    # ── Runner sub-resources ─────────────────────────────────
+    path("runners/<int:pk>/connect-config/", views.ConnectConfigView.as_view(), name="connect_config"),
+    path("runners/<int:pk>/connect-config/edit/", views.ConnectConfigEditView.as_view(), name="connect_config_edit"),
+    path("runners/<int:pk>/sync-config/", views.SyncConfigView.as_view(), name="sync_config"),
+    path("runners/<int:pk>/sync-config/edit/", views.SyncConfigEditView.as_view(), name="sync_config_edit"),
+    path("runners/<int:pk>/sync-config/delete/<str:key>/", views.SyncConfigDeleteKeyView.as_view(), name="sync_config_delete_key"),
+    path("runners/<int:pk>/sync-schedule/", views.SyncScheduleView.as_view(), name="sync_schedule"),
+    # ── Actions ──────────────────────────────────────────────
+    path("sync/", views.ScheduleSynchronizationView.as_view(), name="schedule_synchronization"),
+    path("sync/device/<int:pk>/", views.DeviceForceSyncView.as_view(), name="force_sync_device"),
+    path("sync/vm/<int:pk>/", views.VMForceSyncView.as_view(), name="force_sync_vm"),
+    # ── Wizard & Bootstrap ───────────────────────────────────
+    path("setup-wizard/step1/", views.SetupWizardStep1View.as_view(), name="setup_wizard_step1"),
+    path("setup-wizard/step2/", views.SetupWizardStep2View.as_view(), name="setup_wizard_step2"),
+    path("setup-wizard/step3/", views.SetupWizardStep3View.as_view(), name="setup_wizard_step3"),
+    path("bootstrap/", views.BootstrapView.as_view(), name="bootstrap"),
 )

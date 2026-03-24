@@ -426,3 +426,15 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Kiro IDE
+.kiro/
+
+# Dev container (local development only)
+.devcontainer/
+
+# Hypothesis test database (generated at runtime)
+.hypothesis/
+
+# Visual code studio
+.vscode/
