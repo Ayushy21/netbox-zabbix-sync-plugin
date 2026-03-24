@@ -2,24 +2,25 @@
 REST API tests for NetBox Zabbix Sync Plugin.
 
 Tests the API endpoints, serializer output, and token exclusion.
+Uses force_authenticate() to bypass v2 token complexity — we're
+testing our views/serializers, not NetBox's auth layer.
 """
 
 from django.urls import reverse
 from rest_framework.test import APITestCase
-from users.models import Token, User
+from users.models import User
 
 from netbox_zabbix_sync_plugin.models import SynchronizationRunner
 
 
-class RunnerAPITest(APITestCase):
-    """Tests for the SynchronizationRunner REST API."""
+class RunnerAPIReadTest(APITestCase):
+    """Read-only API tests (GET requests)."""
 
     @classmethod
     def setUpTestData(cls):
         cls.user = User.objects.create_superuser(
             username="apiadmin", password="testpass123"
         )
-        cls.token = Token.objects.create(user=cls.user)
         cls.runner = SynchronizationRunner.objects.create(
             name="API Test Runner",
             description="Runner for API tests",
@@ -28,7 +29,7 @@ class RunnerAPITest(APITestCase):
         )
 
     def setUp(self):
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+        self.client.force_authenticate(user=self.user)
 
     def test_list_runners(self):
         url = reverse(
@@ -68,6 +69,19 @@ class RunnerAPITest(APITestCase):
         self.assertEqual(
             response.data["webserver_url"], "http://webserver.example.com:8007"
         )
+
+
+class RunnerAPIWriteTest(APITestCase):
+    """Write API tests (POST/DELETE)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.user = User.objects.create_superuser(
+            username="apiwriter", password="testpass123"
+        )
+
+    def setUp(self):
+        self.client.force_authenticate(user=self.user)
 
     def test_create_runner_via_api(self):
         url = reverse(
