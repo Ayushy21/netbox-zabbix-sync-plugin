@@ -7,9 +7,7 @@ For a complete list of PluginConfig attributes, see:
 https://docs.netbox.dev/en/stable/plugins/development/#pluginconfig-attributes
 """
 
-__author__ = """Twan K"""
-__email__ = "twan@twan-it.nl"
-__version__ = "0.1.0"
+__version__ = "0.3.0"
 
 
 from netbox.plugins import PluginConfig

@@ -18,19 +18,13 @@ The features the plugin provides should be listed here. For example:
 - Global search integration for finding netbox_zabbix_sync objects
 - Comprehensive filtering and table views
 
-## Screenshots
-
-<!-- Add screenshots or GIFs demonstrating your plugin's functionality here -->
-
-_Screenshots will be added as features are developed._
-
 ## Compatibility
 
 This plugin requires **NetBox 4.5** or later.
 
 | NetBox Version | Plugin Version |
 | -------------- | -------------- |
-| 4.5+           | 0.1.0          |
+| 4.5+           | 0.3.0          |
 
 For more detailed compatibility information, see
 [COMPATIBILITY.md](COMPATIBILITY.md).
@@ -39,8 +33,9 @@ For more detailed compatibility information, see
 
 This plugin requires:
 
-- NetBox 0.1.0 or later (NetBox 4.5+)
+- NetBox 4.5 or later
 - Python 3.12 or later
+- zabbix_utils
 
 No additional Python packages are required beyond NetBox's core dependencies.
 
@@ -62,7 +57,7 @@ through NetBox's GraphQL API.
 For adding to a NetBox Docker setup see
 [the general instructions for using netbox-docker with plugins](https://github.com/netbox-community/netbox-docker/wiki/Using-Netbox-Plugins).
 
-While this is still in development and not yet on pypi you can install with pip:
+While this is still in development you can install this with pip:
 
 ```bash
 pip install git+https://github.com/thenetworkguy/netbox-zabbix-sync-plugin
