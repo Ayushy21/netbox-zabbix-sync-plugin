@@ -183,7 +183,7 @@ class SyncConfigEditForm(forms.Form):
         for field in self.JSON_FIELDS:
             new_val = data.get(field, "").strip()
             orig_val = original.get(field)
-            if isinstance(orig_val, (dict, list)):
+            if isinstance(orig_val, dict | list):
                 orig_str = json.dumps(orig_val, indent=2)
             else:
                 orig_str = str(orig_val) if orig_val is not None else ""
