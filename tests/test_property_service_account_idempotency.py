@@ -205,6 +205,6 @@ def test_service_account_creation_is_idempotent(n_calls, password):
     # save was called N times
     assert mock_user.save.call_count == n_calls
 
-    # ObjectPermission.objects.get_or_create was called 2x per invocation
-    # (once for read perms, once for write perms)
-    assert mock_obj_perm_cls.objects.get_or_create.call_count == 2 * n_calls
+    # ObjectPermission.objects.get_or_create was called 3x per invocation
+    # (read perms, write perms, journal perms)
+    assert mock_obj_perm_cls.objects.get_or_create.call_count == 3 * n_calls
