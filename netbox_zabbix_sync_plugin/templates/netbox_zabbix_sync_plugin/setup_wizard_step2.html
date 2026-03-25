@@ -21,12 +21,19 @@
           {% endif %}
 
           <p class="text-muted">
-            Configure the NetBox and Zabbix credentials that the webserver will use.
+            {% if is_local %}
+              Configure the Zabbix credentials for the local sync backend.
+              The NetBox URL and API token are auto-configured from the service account created in Step 1.
+            {% else %}
+              Configure the NetBox and Zabbix credentials that the webserver will use.
+            {% endif %}
           </p>
 
           <h5 class="card-title mt-3">NetBox</h5>
           {% render_field form.netbox_url %}
-          {% render_field form.netbox_token %}
+          {% if not is_local %}
+            {% render_field form.netbox_token %}
+          {% endif %}
 
           <hr class="my-4">
 

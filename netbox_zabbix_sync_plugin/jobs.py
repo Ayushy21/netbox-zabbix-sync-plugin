@@ -8,8 +8,7 @@ import logging
 
 from netbox.jobs import JobRunner
 
-from .services import WebserverError
-from .services.hmac_client import HMACClient
+from .services import WebserverError, get_backend
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +25,13 @@ class SyncJob(JobRunner):
             logger.error("SyncJob: no runner associated with job %s", self.job.pk)
             return
 
-        client = HMACClient(runner.url, runner.token)
         try:
-            client.post("/sync", {})
+            backend = get_backend(runner)
+            backend.trigger_sync({}, background=False)
             logger.info("SyncJob: sync completed for runner %s", runner.name)
         except WebserverError as e:
             logger.error("SyncJob: sync failed for runner %s: %s", runner.name, e.message)
+        except RuntimeError as e:
+            logger.error("SyncJob: sync failed for runner %s: %s", runner.name, e)
         except Exception:
             logger.exception("SyncJob: unexpected error for runner %s", runner.name)

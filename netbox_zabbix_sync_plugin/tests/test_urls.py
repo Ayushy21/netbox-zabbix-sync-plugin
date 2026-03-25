@@ -35,24 +35,16 @@ class URLResolutionTest(TestCase):
         self.assertIsNotNone(self._resolve("synchronizationrunner", pk=self.runner.pk))
 
     def test_runner_edit(self):
-        self.assertIsNotNone(
-            self._resolve("synchronizationrunner_edit", pk=self.runner.pk)
-        )
+        self.assertIsNotNone(self._resolve("synchronizationrunner_edit", pk=self.runner.pk))
 
     def test_runner_delete(self):
-        self.assertIsNotNone(
-            self._resolve("synchronizationrunner_delete", pk=self.runner.pk)
-        )
+        self.assertIsNotNone(self._resolve("synchronizationrunner_delete", pk=self.runner.pk))
 
     def test_runner_changelog(self):
-        self.assertIsNotNone(
-            self._resolve("synchronizationrunner_changelog", pk=self.runner.pk)
-        )
+        self.assertIsNotNone(self._resolve("synchronizationrunner_changelog", pk=self.runner.pk))
 
     def test_runner_jobs(self):
-        self.assertIsNotNone(
-            self._resolve("synchronizationrunner_jobs", pk=self.runner.pk)
-        )
+        self.assertIsNotNone(self._resolve("synchronizationrunner_jobs", pk=self.runner.pk))
 
     def test_connect_config(self):
         self.assertIsNotNone(self._resolve("connect_config", pk=self.runner.pk))
@@ -91,9 +83,7 @@ class URLResolutionTest(TestCase):
         self.assertIsNotNone(self._resolve("bootstrap"))
 
     def test_api_runner_list(self):
-        url = reverse(
-            "plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list"
-        )
+        url = reverse("plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list")
         self.assertIsNotNone(url)
 
     def test_api_runner_detail(self):

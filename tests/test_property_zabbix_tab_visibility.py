@@ -38,9 +38,12 @@ for mod_name in _stub_modules:
 sys.modules["django.urls"].reverse = lambda *a, **kw: "/stub/"  # type: ignore[attr-defined]
 sys.modules["django.shortcuts"].get_object_or_404 = lambda *a, **kw: None  # type: ignore[attr-defined]
 sys.modules["django.shortcuts"].render = lambda *a, **kw: None  # type: ignore[attr-defined]
+
+
 class _FakeManager:
     def all(self):
         return self
+
 
 sys.modules["dcim.models"].Device = type("Device", (), {"objects": _FakeManager()})  # type: ignore[attr-defined]
 sys.modules["virtualization.models"].VirtualMachine = type("VirtualMachine", (), {"objects": _FakeManager()})  # type: ignore[attr-defined]

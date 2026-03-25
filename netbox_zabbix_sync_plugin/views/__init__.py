@@ -21,6 +21,12 @@ from .sync_config import (
     SyncConfigEditView,
     SyncConfigView,
 )
+from .sync_log import (
+    RunnerSyncStatusView,
+    SyncLogDetailView,
+    SyncLogListView,
+    SyncLogPollView,
+)
 from .sync_schedule import SyncScheduleView
 from .synchronization import ScheduleSynchronizationView
 from .synchronization_runner import (
@@ -48,6 +54,10 @@ __all__ = (
     "SyncConfigView",
     "SyncConfigEditView",
     "SyncConfigDeleteKeyView",
+    "SyncLogListView",
+    "SyncLogDetailView",
+    "SyncLogPollView",
+    "RunnerSyncStatusView",
     "SyncScheduleView",
     "ScheduleSynchronizationView",
     "SynchronizationRunnerView",

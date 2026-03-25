@@ -2,7 +2,7 @@
 Views for the Bootstrap Utility.
 
 Creates custom fields, example config contexts, and optionally a sync schedule.
-Custom field names are read from the webserver's sync config (device_cf, template_cf).
+Custom field names are read from the runner's sync config (device_cf, template_cf).
 """
 
 import logging
@@ -13,17 +13,15 @@ from django.views.generic import View
 
 from ..forms.bootstrap import BootstrapForm
 from ..models import SynchronizationRunner
-from ..services import WebserverError
-from ..services.hmac_client import HMACClient
+from ..services import WebserverError, get_backend
 
 logger = logging.getLogger(__name__)
 
 
 def _get_custom_field_defs_from_runner(runner):
-    """Fetch sync config from the runner's webserver and build custom field definitions."""
-    client = HMACClient(runner.url, runner.token)
-    response = client.get("/sync_config")
-    config = response.get("config", {})
+    """Fetch sync config from the runner's backend and build custom field definitions."""
+    backend = get_backend(runner)
+    config = backend.get_sync_config()
 
     device_cf = config.get("device_cf", "zabbix_hostid")
     template_cf = config.get("template_cf", "zabbix_template")
@@ -44,6 +42,7 @@ def _get_custom_field_defs_from_runner(runner):
             "description": "Zabbix template name (from sync config key 'template_cf')",
         },
     ]
+
 
 # Example config context definitions
 CONFIG_CONTEXTS = [
@@ -148,10 +147,10 @@ class BootstrapView(View):
     def _get_custom_fields(self):
         """Get custom field definitions from the first runner's sync config, or fall back to defaults."""
         runner = SynchronizationRunner.objects.first()
-        if runner and runner.url and runner.token:
+        if runner:
             try:
                 return _get_custom_field_defs_from_runner(runner), runner
-            except (WebserverError, Exception):
+            except (WebserverError, RuntimeError, Exception):
                 logger.warning("Could not fetch sync config from runner '%s', using defaults", runner.name)
         # Fallback defaults
         return [

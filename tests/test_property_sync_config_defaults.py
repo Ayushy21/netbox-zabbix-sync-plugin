@@ -51,7 +51,8 @@ from hypothesis import strategies as st  # noqa: E402
 # All form field names that correspond to sync config keys
 # Exclude dict/list defaults — those are JSON fields populated in __init__, not via field.initial
 FORM_FIELD_KEYS = [
-    k for k in SYNC_CONFIG_DEFAULTS
+    k
+    for k in SYNC_CONFIG_DEFAULTS
     if k in SetupWizardStep3Form.base_fields and not isinstance(SYNC_CONFIG_DEFAULTS[k], (dict, list))
 ]
 
