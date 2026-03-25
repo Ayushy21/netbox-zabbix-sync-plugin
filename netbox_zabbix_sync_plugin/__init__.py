@@ -7,7 +7,7 @@ For a complete list of PluginConfig attributes, see:
 https://docs.netbox.dev/en/stable/plugins/development/#pluginconfig-attributes
 """
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 
 from netbox.plugins import PluginConfig
