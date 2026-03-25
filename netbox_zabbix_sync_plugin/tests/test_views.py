@@ -91,6 +91,7 @@ class RunnerEditViewTest(ViewTestBase):
         data = {
             "name": "New Runner",
             "description": "Created via test",
+            "mode": "remote",
             "url": "http://new-runner.example.com:8007",
             "token": "new-token",
             "tags": [],

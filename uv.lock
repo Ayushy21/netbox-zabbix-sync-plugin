@@ -1062,6 +1062,7 @@ name = "netbox-zabbix-sync-plugin"
 version = "0.3.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "netbox-zabbix-sync" },
     { name = "zabbix-utils" },
 ]
@@ -1081,6 +1082,7 @@ test = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography" },
     { name = "netbox-zabbix-sync", specifier = "==4.0.1" },
     { name = "zabbix-utils", specifier = ">=2.0.0" },
 ]
