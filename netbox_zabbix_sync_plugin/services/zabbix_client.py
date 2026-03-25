@@ -1,9 +1,10 @@
 """
 Zabbix API client with lazy-init caching.
 
-Connects to Zabbix using credentials fetched from the first runner's webserver.
+Connects to Zabbix using credentials from the first runner's ConnectConfig
+model (local mode) or fetched from the webserver via HMACClient (remote mode).
 The authenticated session is cached with a TTL to avoid re-authenticating on
-every page load. If no runner exists or the webserver is unreachable, all
+every page load. If no runner exists or credentials are unavailable, all
 methods return empty results with an error flag.
 """
 
@@ -49,7 +50,9 @@ def _invalidate_cache() -> None:
 def _get_zabbix_api() -> ZabbixAPI | None:
     """Get or create a cached ZabbixAPI session.
 
-    Fetches connection config from the first runner's webserver on cache miss.
+    Fetches connection config from the runner's ConnectConfig model (local mode)
+    or from the webserver via HMACClient (remote mode). The authenticated session
+    is cached with a TTL.
     Returns None if no runner exists or connection fails.
     """
     global _cached_zapi, _cached_at
@@ -60,20 +63,39 @@ def _get_zabbix_api() -> ZabbixAPI | None:
 
         # Import here to avoid circular imports at module level
         from ..models import SynchronizationRunner
+        from ..models.synchronization_runner import RunnerMode
 
         runner = SynchronizationRunner.objects.first()
-        if not runner or not runner.url or not runner.token:
+        if not runner:
             logger.debug("No runner configured — cannot connect to Zabbix")
             return None
 
-        # Fetch connection config from webserver (include secrets for Zabbix auth)
-        try:
-            client = HMACClient(runner.url, runner.token)
-            response = client.get("/connect_config?include_secrets=true")
-            config = response.get("config", {})
-        except Exception:
-            logger.warning("Could not fetch connect config from runner '%s'", runner.name)
-            return None
+        if runner.mode == RunnerMode.LOCAL:
+            # Read credentials directly from the ConnectConfig model
+            try:
+                cc = runner.connect_config
+                config = {
+                    "zabbix_url": cc.zabbix_url,
+                    "zabbix_user": cc.zabbix_user,
+                    "zabbix_password": cc.zabbix_password,
+                    "zabbix_token": cc.zabbix_token,
+                }
+            except Exception:
+                logger.warning("Could not read connect config for local runner '%s'", runner.name)
+                return None
+        else:
+            # Remote mode: fetch from webserver via HMACClient (existing behavior)
+            if not runner.url or not runner.token:
+                logger.debug("No runner URL/token configured — cannot connect to Zabbix")
+                return None
+
+            try:
+                client = HMACClient(runner.url, runner.token)
+                response = client.get("/connect_config?include_secrets=true")
+                config = response.get("config", {})
+            except Exception:
+                logger.warning("Could not fetch connect config from runner '%s'", runner.name)
+                return None
 
         zbx_url = config.get("zabbix_url")
         if not zbx_url:
@@ -117,7 +139,12 @@ def get_host_maintenance(hostid: str) -> dict:
     """
     zapi = _get_zabbix_api()
     if zapi is None:
-        return {"in_maintenance": False, "maintenance_name": None, "maintenance_until": None, "error": "Zabbix unavailable"}
+        return {
+            "in_maintenance": False,
+            "maintenance_name": None,
+            "maintenance_until": None,
+            "error": "Zabbix unavailable",
+        }
 
     try:
         hosts = zapi.host.get(
@@ -125,7 +152,12 @@ def get_host_maintenance(hostid: str) -> dict:
             output=["hostid", "maintenance_status", "maintenance_type", "maintenanceid"],
         )
         if not hosts:
-            return {"in_maintenance": False, "maintenance_name": None, "maintenance_until": None, "error": "Host not found in Zabbix"}
+            return {
+                "in_maintenance": False,
+                "maintenance_name": None,
+                "maintenance_until": None,
+                "error": "Host not found in Zabbix",
+            }
 
         host = hosts[0]
         in_maintenance = str(host.get("maintenance_status")) == "1"
@@ -188,14 +220,16 @@ def get_host_problems(hostid: str) -> dict:
         result = []
         for p in problems:
             clock = int(p.get("clock", 0))
-            result.append({
-                "eventid": p.get("eventid"),
-                "name": p.get("name", ""),
-                "severity": severity_map.get(str(p.get("severity", "0")), "Unknown"),
-                "severity_num": int(p.get("severity", 0)),
-                "timestamp": datetime.fromtimestamp(clock, tz=UTC) if clock else None,
-                "acknowledged": str(p.get("acknowledged")) == "1",
-            })
+            result.append(
+                {
+                    "eventid": p.get("eventid"),
+                    "name": p.get("name", ""),
+                    "severity": severity_map.get(str(p.get("severity", "0")), "Unknown"),
+                    "severity_num": int(p.get("severity", 0)),
+                    "timestamp": datetime.fromtimestamp(clock, tz=UTC) if clock else None,
+                    "acknowledged": str(p.get("acknowledged")) == "1",
+                }
+            )
 
         return {"problems": result, "error": None}
     except Exception as e:

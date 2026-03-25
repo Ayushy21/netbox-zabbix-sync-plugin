@@ -13,8 +13,7 @@ from django.views.generic import View
 from virtualization.models import VirtualMachine
 
 from ..models import SynchronizationRunner
-from ..services import WebserverError
-from ..services.hmac_client import HMACClient
+from ..services import WebserverError, get_backend
 
 logger = logging.getLogger(__name__)
 
@@ -35,9 +34,11 @@ class DeviceForceSyncView(View):
             messages.error(request, "No synchronization runner configured.")
             return redirect(device.get_absolute_url())
 
-        client = HMACClient(runner.url, runner.token)
+        backend = get_backend(runner)
         try:
-            client.post("/sync", {"device_filter": {"name": device.name}})
+            backend.trigger_sync({"device_filter": {"name": device.name}})
+        except RuntimeError as e:
+            messages.error(request, str(e))
         except WebserverError as e:
             messages.error(request, e.message)
         except Exception:
@@ -60,9 +61,11 @@ class VMForceSyncView(View):
             messages.error(request, "No synchronization runner configured.")
             return redirect(vm.get_absolute_url())
 
-        client = HMACClient(runner.url, runner.token)
+        backend = get_backend(runner)
         try:
-            client.post("/sync", {"vm_filter": {"name": vm.name}})
+            backend.trigger_sync({"vm_filter": {"name": vm.name}})
+        except RuntimeError as e:
+            messages.error(request, str(e))
         except WebserverError as e:
             messages.error(request, e.message)
         except Exception:

@@ -13,6 +13,11 @@
         </a>
       </div>
       <div class="card-body">
+        {% if is_remote %}
+          <div class="alert alert-info mb-3">
+            Secrets (tokens, passwords) are stored on the remote webserver and cannot be displayed here.
+          </div>
+        {% endif %}
         <table class="table table-hover attr-table">
           <tbody>
             {% for key, value in config.items %}

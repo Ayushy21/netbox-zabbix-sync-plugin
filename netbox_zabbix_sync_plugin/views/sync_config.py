@@ -13,8 +13,7 @@ from django.views.generic import View
 from ..forms.setup_wizard import SYNC_CONFIG_CATEGORIES
 from ..forms.sync_config import SyncConfigEditForm
 from ..models import SynchronizationRunner
-from ..services import WebserverError
-from ..services.hmac_client import HMACClient
+from ..services import WebserverError, get_backend
 
 logger = logging.getLogger(__name__)
 
@@ -26,11 +25,13 @@ class SyncConfigView(View):
 
     def get(self, request, pk):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)
-        client = HMACClient(runner.url, runner.token)
 
         try:
-            response = client.get("/sync_config")
-            config = response.get("config", {})
+            backend = get_backend(runner)
+            config = backend.get_sync_config()
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return redirect(runner.get_absolute_url())
         except WebserverError as e:
             messages.error(request, e.message)
             return redirect(runner.get_absolute_url())
@@ -62,15 +63,17 @@ class SyncConfigEditView(View):
     template_name = "netbox_zabbix_sync_plugin/sync_config_edit.html"
 
     def _get_current_config(self, runner):
-        client = HMACClient(runner.url, runner.token)
-        response = client.get("/sync_config")
-        return response.get("config", {})
+        backend = get_backend(runner)
+        return backend.get_sync_config()
 
     def get(self, request, pk):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)
 
         try:
             config = self._get_current_config(runner)
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return redirect(runner.get_absolute_url())
         except WebserverError as e:
             messages.error(request, e.message)
             return redirect(runner.get_absolute_url())
@@ -100,6 +103,13 @@ class SyncConfigEditView(View):
 
         try:
             original = self._get_current_config(runner)
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return render(
+                request,
+                self.template_name,
+                {"form": form, "runner": runner, "categories": SYNC_CONFIG_CATEGORIES},
+            )
         except WebserverError as e:
             messages.error(request, e.message)
             return render(
@@ -121,9 +131,16 @@ class SyncConfigEditView(View):
             messages.info(request, "No changes detected.")
             return redirect("plugins:netbox_zabbix_sync_plugin:sync_config", pk=pk)
 
-        client = HMACClient(runner.url, runner.token)
+        backend = get_backend(runner)
         try:
-            client.patch("/sync_config", payload)
+            backend.patch_sync_config(payload)
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return render(
+                request,
+                self.template_name,
+                {"form": form, "runner": runner, "categories": SYNC_CONFIG_CATEGORIES},
+            )
         except WebserverError as e:
             messages.error(request, e.message)
             return render(
@@ -155,10 +172,12 @@ class SyncConfigDeleteKeyView(View):
 
     def post(self, request, pk, key):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)
-        client = HMACClient(runner.url, runner.token)
 
         try:
-            client.delete(f"/sync_config/{key}")
+            backend = get_backend(runner)
+            backend.delete_sync_config_key(key)
+        except RuntimeError as e:
+            messages.error(request, str(e))
         except WebserverError as e:
             messages.error(request, e.message)
         except Exception:

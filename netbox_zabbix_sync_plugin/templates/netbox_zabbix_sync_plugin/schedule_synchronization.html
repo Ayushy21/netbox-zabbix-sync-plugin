@@ -27,6 +27,28 @@
 
           {% render_field form.runner %}
 
+          <div id="log-level-section">
+            <hr class="my-3">
+            <h5 class="card-title">Log Level</h5>
+            <div class="mb-3 row">
+              <label class="col-sm-3 col-form-label">{{ form.log_level.label }}</label>
+              <div class="col-sm-9">
+                <div class="btn-group" role="group" aria-label="{{ form.log_level.label }}">
+                  {% for radio in form.log_level %}
+                    <input type="radio" class="btn-check" name="{{ form.log_level.html_name }}"
+                           id="{{ radio.id_for_label }}" value="{{ radio.data.value }}"
+                           {% if radio.data.selected %}checked{% endif %}
+                           autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label>
+                  {% endfor %}
+                </div>
+                {% if form.log_level.help_text %}
+                  <div class="form-text text-muted">{{ form.log_level.help_text }}</div>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+
           <hr class="my-3">
           <h5 class="card-title">Filter (optional)</h5>
           {% render_field form.device %}
@@ -45,4 +67,22 @@
     </form>
   </div>
 </div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var runnerModes = {{ runner_modes_json|safe }};
+    var runnerSelect = document.getElementById("id_runner");
+    var logLevelSection = document.getElementById("log-level-section");
+    if (!runnerSelect || !logLevelSection) return;
+
+    function toggleLogLevel() {
+      var selectedId = runnerSelect.value;
+      var mode = runnerModes[selectedId] || "local";
+      logLevelSection.style.display = (mode === "remote") ? "none" : "";
+    }
+
+    runnerSelect.addEventListener("change", toggleLogLevel);
+    toggleLogLevel();
+  });
+</script>
 {% endblock content %}

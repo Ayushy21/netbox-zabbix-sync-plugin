@@ -16,9 +16,7 @@ class ViewTestBase(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_superuser(
-            username="testadmin", password="testpass123"
-        )
+        cls.user = User.objects.create_superuser(username="testadmin", password="testpass123")
         cls.runner = SynchronizationRunner.objects.create(
             name="View Test Runner",
             description="Runner for view tests",

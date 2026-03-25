@@ -23,11 +23,7 @@ INTERVAL_LABELS = dict(JobIntervalChoices.CHOICES)
 
 def _get_scheduled_job(runner):
     """Return the active (pending/scheduled/running) SyncJob for this runner, or None."""
-    return (
-        SyncJob.get_jobs(instance=runner)
-        .filter(status__in=JobStatusChoices.ENQUEUED_STATE_CHOICES)
-        .first()
-    )
+    return SyncJob.get_jobs(instance=runner).filter(status__in=JobStatusChoices.ENQUEUED_STATE_CHOICES).first()
 
 
 class SyncScheduleView(View):
@@ -39,12 +35,16 @@ class SyncScheduleView(View):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)
         job = _get_scheduled_job(runner)
 
-        return render(request, self.template_name, {
-            "runner": runner,
-            "job": job,
-            "interval_label": INTERVAL_LABELS.get(job.interval) if job and job.interval else None,
-            "interval_choices": JobIntervalChoices.CHOICES,
-        })
+        return render(
+            request,
+            self.template_name,
+            {
+                "runner": runner,
+                "job": job,
+                "interval_label": INTERVAL_LABELS.get(job.interval) if job and job.interval else None,
+                "interval_choices": JobIntervalChoices.CHOICES,
+            },
+        )
 
     def post(self, request, pk):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)

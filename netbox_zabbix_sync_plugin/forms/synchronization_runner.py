@@ -15,6 +15,7 @@ from netbox.forms import (
 from utilities.forms.fields import CommentField
 
 from ..models import SynchronizationRunner
+from ..models.synchronization_runner import RunnerMode
 
 
 class SynchronizationRunnerForm(NetBoxModelForm):
@@ -27,6 +28,7 @@ class SynchronizationRunnerForm(NetBoxModelForm):
         fields = (
             "name",
             "description",
+            "mode",
             "url",
             "token",
             "tags",
@@ -34,7 +36,23 @@ class SynchronizationRunnerForm(NetBoxModelForm):
         )
         widgets = {
             "token": forms.PasswordInput(render_value=True),
+            "mode": forms.RadioSelect,
         }
+        help_texts = {
+            "url": "URL of the remote netbox-zabbix-sync webserver (remote mode only)",
+            "token": "HMAC token for the remote webserver (remote mode only)",
+        }
+
+    def clean(self):
+        super().clean()
+        mode = self.cleaned_data.get("mode")
+        if mode == RunnerMode.LOCAL:
+            # url and token are not required for local mode
+            if "url" in self.errors and not self.cleaned_data.get("url"):
+                del self.errors["url"]
+            if "token" in self.errors and not self.cleaned_data.get("token"):
+                del self.errors["token"]
+        return self.cleaned_data
 
 
 class SynchronizationRunnerFilterForm(NetBoxModelFilterSetForm):
@@ -53,6 +71,7 @@ class SynchronizationRunnerImportForm(NetBoxModelImportForm):
         fields = (
             "name",
             "description",
+            "mode",
             "url",
             "token",
         )
@@ -64,6 +83,11 @@ class SynchronizationRunnerBulkEditForm(NetBoxModelBulkEditForm):
     model = SynchronizationRunner
 
     description = forms.CharField(required=False, label="Description")
+    mode = forms.ChoiceField(
+        required=False,
+        choices=[("", "---------")] + list(RunnerMode.choices),
+        label="Mode",
+    )
     url = forms.URLField(required=False, label="URL", assume_scheme="http")
     token = forms.CharField(required=False, label="Token", widget=forms.PasswordInput(render_value=True))
 

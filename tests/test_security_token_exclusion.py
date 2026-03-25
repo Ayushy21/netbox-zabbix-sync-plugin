@@ -42,9 +42,7 @@ def _extract_meta_fields(source: str, class_name: str) -> list[str] | None:
 # Serializer tests
 # ---------------------------------------------------------------------------
 
-_serializer_source = (
-    _plugin_root / "api" / "serializers" / "synchronization_runner.py"
-).read_text()
+_serializer_source = (_plugin_root / "api" / "serializers" / "synchronization_runner.py").read_text()
 
 _serializer_fields = _extract_meta_fields(_serializer_source, "SynchronizationRunnerSerializer")
 
@@ -100,12 +98,8 @@ def test_graphql_does_not_use_fields_all():
     Regression guard: a previous version used fields='__all__' which
     exposed every model field including the HMAC token.
     """
-    assert 'fields="__all__"' not in _graphql_source, (
-        "SECURITY: graphql.py must not use fields='__all__'"
-    )
-    assert "fields='__all__'" not in _graphql_source, (
-        "SECURITY: graphql.py must not use fields='__all__'"
-    )
+    assert 'fields="__all__"' not in _graphql_source, "SECURITY: graphql.py must not use fields='__all__'"
+    assert "fields='__all__'" not in _graphql_source, "SECURITY: graphql.py must not use fields='__all__'"
 
 
 def test_graphql_fields_exclude_token():
@@ -115,10 +109,6 @@ def test_graphql_fields_exclude_token():
         if isinstance(node, ast.keyword) and node.arg == "fields":
             if isinstance(node.value, ast.List):
                 field_names = [
-                    elt.value
-                    for elt in node.value.elts
-                    if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
+                    elt.value for elt in node.value.elts if isinstance(elt, ast.Constant) and isinstance(elt.value, str)
                 ]
-                assert "token" not in field_names, (
-                    "SECURITY: 'token' must not appear in GraphQL type fields list"
-                )
+                assert "token" not in field_names, "SECURITY: 'token' must not appear in GraphQL type fields list"

@@ -49,19 +49,27 @@ class SyncConfigEditForm(forms.Form):
     inventory_mode = forms.ChoiceField(label="Inventory Mode", choices=INVENTORY_MODE_CHOICES)
     inventory_sync = forms.BooleanField(label="Inventory Sync", required=False)
     device_inventory_map = forms.CharField(
-        label="Device Inventory Map", required=False, widget=forms.Textarea(attrs={"rows": 4}),
+        label="Device Inventory Map",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 4}),
     )
     vm_inventory_map = forms.CharField(
-        label="VM Inventory Map", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        label="VM Inventory Map",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
 
     # --- Usermacros ---
     usermacro_sync = forms.ChoiceField(label="Usermacro Sync", choices=USERMACRO_SYNC_CHOICES)
     device_usermacro_map = forms.CharField(
-        label="Device Usermacro Map", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        label="Device Usermacro Map",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
     vm_usermacro_map = forms.CharField(
-        label="VM Usermacro Map", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        label="VM Usermacro Map",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
 
     # --- Tags ---
@@ -70,10 +78,14 @@ class SyncConfigEditForm(forms.Form):
     tag_name = forms.CharField(label="Tag Name")
     tag_value = forms.CharField(label="Tag Value")
     device_tag_map = forms.CharField(
-        label="Device Tag Map", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        label="Device Tag Map",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
     vm_tag_map = forms.CharField(
-        label="VM Tag Map", required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        label="VM Tag Map",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
     )
 
     # --- VM Settings ---
@@ -91,27 +103,49 @@ class SyncConfigEditForm(forms.Form):
 
     # Fields that hold JSON strings
     JSON_FIELDS = [
-        "device_inventory_map", "vm_inventory_map",
-        "device_usermacro_map", "vm_usermacro_map",
-        "device_tag_map", "vm_tag_map",
-        "zabbix_device_removal", "zabbix_device_disable",
-        "nb_device_filter", "nb_vm_filter",
+        "device_inventory_map",
+        "vm_inventory_map",
+        "device_usermacro_map",
+        "vm_usermacro_map",
+        "device_tag_map",
+        "vm_tag_map",
+        "zabbix_device_removal",
+        "zabbix_device_disable",
+        "nb_device_filter",
+        "nb_vm_filter",
     ]
 
     # Boolean fields
     BOOL_FIELDS = [
-        "templates_config_context", "templates_config_context_overrule",
-        "clustering", "create_hostgroups", "create_journal",
-        "traverse_regions", "traverse_site_groups", "extended_site_properties",
-        "inventory_sync", "tag_sync", "tag_lower", "sync_vms", "full_proxy_sync",
+        "templates_config_context",
+        "templates_config_context_overrule",
+        "clustering",
+        "create_hostgroups",
+        "create_journal",
+        "traverse_regions",
+        "traverse_site_groups",
+        "extended_site_properties",
+        "inventory_sync",
+        "tag_sync",
+        "tag_lower",
+        "sync_vms",
+        "full_proxy_sync",
     ]
 
     # String fields
     STR_FIELDS = [
-        "template_cf", "device_cf", "proxy_cf", "proxy_group_cf",
-        "description", "description_dt_format",
-        "hostgroup_format", "inventory_mode", "usermacro_sync",
-        "tag_name", "tag_value", "vm_hostgroup_format",
+        "template_cf",
+        "device_cf",
+        "proxy_cf",
+        "proxy_group_cf",
+        "description",
+        "description_dt_format",
+        "hostgroup_format",
+        "inventory_mode",
+        "usermacro_sync",
+        "tag_name",
+        "tag_value",
+        "vm_hostgroup_format",
     ]
 
     def populate_from_config(self, config: dict):

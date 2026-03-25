@@ -60,11 +60,15 @@ class DeviceZabbixTabView(generic.ObjectView):
         device = get_object_or_404(Device, pk=pk)
 
         if not _tab_visible(device):
-            return render(request, "netbox_zabbix_sync_plugin/zabbix_tab.html", {
-                "object": device,
-                "tab": self.tab,
-                "tab_hidden": True,
-            })
+            return render(
+                request,
+                "netbox_zabbix_sync_plugin/zabbix_tab.html",
+                {
+                    "object": device,
+                    "tab": self.tab,
+                    "tab_hidden": True,
+                },
+            )
 
         hostid = _get_zabbix_hostid(device)
         sync_url = reverse("plugins:netbox_zabbix_sync_plugin:schedule_synchronization")
@@ -98,11 +102,15 @@ class VMZabbixTabView(generic.ObjectView):
         vm = get_object_or_404(VirtualMachine, pk=pk)
 
         if not _tab_visible(vm):
-            return render(request, "netbox_zabbix_sync_plugin/zabbix_tab.html", {
-                "object": vm,
-                "tab": self.tab,
-                "tab_hidden": True,
-            })
+            return render(
+                request,
+                "netbox_zabbix_sync_plugin/zabbix_tab.html",
+                {
+                    "object": vm,
+                    "tab": self.tab,
+                    "tab_hidden": True,
+                },
+            )
 
         hostid = _get_zabbix_hostid(vm)
         sync_url = reverse("plugins:netbox_zabbix_sync_plugin:schedule_synchronization")

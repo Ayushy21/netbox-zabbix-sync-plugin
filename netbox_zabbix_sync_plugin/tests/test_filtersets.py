@@ -58,9 +58,7 @@ class SynchronizationRunnerFilterSetTest(TestCase):
         self.assertEqual(qs.first().name, "Dev Runner")
 
     def test_search(self):
-        fs = SynchronizationRunnerFilterSet(
-            {"q": "production"}, SynchronizationRunner.objects.all()
-        )
+        fs = SynchronizationRunnerFilterSet({"q": "production"}, SynchronizationRunner.objects.all())
         self.assertEqual(fs.qs.count(), 1)
 
     def test_no_results(self):
