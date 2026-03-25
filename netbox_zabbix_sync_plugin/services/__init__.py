@@ -15,3 +15,13 @@ class WebserverError(Exception):
         self.message = message
         self.details = details or {}
         super().__init__(message)
+
+
+def get_backend(runner):
+    """Return the appropriate backend for the given runner's mode.
+
+    Lazy import wrapper to avoid loading Django models at package import time.
+    """
+    from .backend_factory import get_backend as _get_backend
+
+    return _get_backend(runner)

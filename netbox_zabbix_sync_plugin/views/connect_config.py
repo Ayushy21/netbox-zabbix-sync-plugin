@@ -12,8 +12,7 @@ from django.views.generic import View
 
 from ..forms.connect_config import ConnectConfigEditForm
 from ..models import SynchronizationRunner
-from ..services import WebserverError
-from ..services.hmac_client import HMACClient
+from ..services import WebserverError, get_backend
 from ..services.masking import SENSITIVE_FIELDS, mask_value
 
 logger = logging.getLogger(__name__)
@@ -24,13 +23,37 @@ class ConnectConfigView(View):
 
     template_name = "netbox_zabbix_sync_plugin/connect_config.html"
 
+    # All expected fields in display order
+    _DISPLAY_FIELDS = (
+        "netbox_url",
+        "netbox_token",
+        "zabbix_url",
+        "zabbix_user",
+        "zabbix_password",
+        "zabbix_token",
+    )
+
     def get(self, request, pk):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)
-        client = HMACClient(runner.url, runner.token)
+        from ..models.synchronization_runner import RunnerMode
+
+        is_remote = runner.mode == RunnerMode.REMOTE
 
         try:
-            response = client.get("/connect_config")
-            config = response.get("config", {})
+            backend = get_backend(runner)
+            if hasattr(backend, "get_connect_config_display"):
+                raw_config = backend.get_connect_config_display()
+            else:
+                config = backend.get_connect_config()
+                raw_config = {}
+                for key, value in config.items():
+                    if key in SENSITIVE_FIELDS and value:
+                        raw_config[key] = mask_value(str(value))
+                    else:
+                        raw_config[key] = value
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return redirect(runner.get_absolute_url())
         except WebserverError as e:
             messages.error(request, e.message)
             return redirect(runner.get_absolute_url())
@@ -39,18 +62,21 @@ class ConnectConfigView(View):
             messages.error(request, "An unexpected error occurred.")
             return redirect(runner.get_absolute_url())
 
-        # Mask sensitive fields for display
-        masked_config = {}
-        for key, value in config.items():
-            if key in SENSITIVE_FIELDS and value:
-                masked_config[key] = mask_value(str(value))
+        # Ensure all expected fields are present in display order.
+        # For remote runners, missing sensitive fields get a placeholder.
+        display_config = {}
+        for key in self._DISPLAY_FIELDS:
+            if key in raw_config:
+                display_config[key] = raw_config[key]
+            elif is_remote and key in SENSITIVE_FIELDS:
+                display_config[key] = "(managed on webserver)"
             else:
-                masked_config[key] = value
+                display_config[key] = ""
 
         return render(
             request,
             self.template_name,
-            {"runner": runner, "config": masked_config},
+            {"runner": runner, "config": display_config, "is_remote": is_remote},
         )
 
 
@@ -60,15 +86,17 @@ class ConnectConfigEditView(View):
     template_name = "netbox_zabbix_sync_plugin/connect_config_edit.html"
 
     def _get_current_config(self, runner):
-        client = HMACClient(runner.url, runner.token)
-        response = client.get("/connect_config")
-        return response.get("config", {})
+        backend = get_backend(runner)
+        return backend.get_connect_config()
 
     def get(self, request, pk):
         runner = get_object_or_404(SynchronizationRunner, pk=pk)
 
         try:
             config = self._get_current_config(runner)
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return redirect(runner.get_absolute_url())
         except WebserverError as e:
             messages.error(request, e.message)
             return redirect(runner.get_absolute_url())
@@ -80,12 +108,31 @@ class ConnectConfigEditView(View):
         # Determine auth type from current config
         auth_type = "token" if config.get("zabbix_token") else "userpass"
 
+        # Auto-check "edit" toggles when the stored value is empty,
+        # since an empty credential will never work.
+        from ..models.synchronization_runner import RunnerMode
+
+        edit_netbox_token = not config.get("netbox_token")
+        edit_zabbix_password = False
+        edit_zabbix_token = False
+        if runner.mode == RunnerMode.LOCAL:
+            cc = runner.connect_config
+            edit_zabbix_password = not cc.zabbix_password
+            edit_zabbix_token = not cc.zabbix_token
+        else:
+            # For remote, we don't have the raw values — only check if present in config
+            edit_zabbix_password = not config.get("zabbix_password")
+            edit_zabbix_token = not config.get("zabbix_token")
+
         form = ConnectConfigEditForm(
             initial={
                 "netbox_url": config.get("netbox_url", ""),
                 "zabbix_url": config.get("zabbix_url", ""),
                 "zabbix_auth_type": auth_type,
                 "zabbix_user": config.get("zabbix_user", ""),
+                "edit_netbox_token": edit_netbox_token,
+                "edit_zabbix_password": edit_zabbix_password,
+                "edit_zabbix_token": edit_zabbix_token,
             }
         )
         return render(request, self.template_name, {"form": form, "runner": runner})
@@ -99,6 +146,9 @@ class ConnectConfigEditView(View):
 
         try:
             original = self._get_current_config(runner)
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return render(request, self.template_name, {"form": form, "runner": runner})
         except WebserverError as e:
             messages.error(request, e.message)
             return render(request, self.template_name, {"form": form, "runner": runner})
@@ -112,9 +162,12 @@ class ConnectConfigEditView(View):
             messages.info(request, "No changes detected.")
             return redirect("plugins:netbox_zabbix_sync_plugin:connect_config", pk=pk)
 
-        client = HMACClient(runner.url, runner.token)
+        backend = get_backend(runner)
         try:
-            client.patch("/connect_config", payload)
+            backend.patch_connect_config(payload)
+        except RuntimeError as e:
+            messages.error(request, str(e))
+            return render(request, self.template_name, {"form": form, "runner": runner})
         except WebserverError as e:
             messages.error(request, e.message)
             return render(request, self.template_name, {"form": form, "runner": runner})

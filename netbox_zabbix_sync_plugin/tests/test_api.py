@@ -18,9 +18,7 @@ class RunnerAPIReadTest(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_superuser(
-            username="apiadmin", password="testpass123"
-        )
+        cls.user = User.objects.create_superuser(username="apiadmin", password="testpass123")
         cls.runner = SynchronizationRunner.objects.create(
             name="API Test Runner",
             description="Runner for API tests",
@@ -32,9 +30,7 @@ class RunnerAPIReadTest(APITestCase):
         self.client.force_authenticate(user=self.user)
 
     def test_list_runners(self):
-        url = reverse(
-            "plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list"
-        )
+        url = reverse("plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list")
         response = self.client.get(url)
         self.assertEqual(response.status_code, 200)
         self.assertGreaterEqual(response.data["count"], 1)
@@ -66,9 +62,7 @@ class RunnerAPIReadTest(APITestCase):
         )
         response = self.client.get(url)
         self.assertIn("webserver_url", response.data)
-        self.assertEqual(
-            response.data["webserver_url"], "http://webserver.example.com:8007"
-        )
+        self.assertEqual(response.data["webserver_url"], "http://webserver.example.com:8007")
 
 
 class RunnerAPIWriteTest(APITestCase):
@@ -76,17 +70,13 @@ class RunnerAPIWriteTest(APITestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_superuser(
-            username="apiwriter", password="testpass123"
-        )
+        cls.user = User.objects.create_superuser(username="apiwriter", password="testpass123")
 
     def setUp(self):
         self.client.force_authenticate(user=self.user)
 
     def test_create_runner_via_api(self):
-        url = reverse(
-            "plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list"
-        )
+        url = reverse("plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list")
         data = {
             "name": "API Created Runner",
             "description": "Created via API test",
@@ -95,14 +85,10 @@ class RunnerAPIWriteTest(APITestCase):
         }
         response = self.client.post(url, data, format="json")
         self.assertEqual(response.status_code, 201)
-        self.assertTrue(
-            SynchronizationRunner.objects.filter(name="API Created Runner").exists()
-        )
+        self.assertTrue(SynchronizationRunner.objects.filter(name="API Created Runner").exists())
 
     def test_delete_runner_via_api(self):
-        runner = SynchronizationRunner.objects.create(
-            name="To Delete", url="http://delete.example.com", token="x"
-        )
+        runner = SynchronizationRunner.objects.create(name="To Delete", url="http://delete.example.com", token="x")
         url = reverse(
             "plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-detail",
             args=[runner.pk],

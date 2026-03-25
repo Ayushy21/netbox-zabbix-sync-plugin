@@ -24,6 +24,17 @@
             </td>
           </tr>
           <tr>
+            <th scope="row">Mode</th>
+            <td>
+              {% if object.mode == "local" %}
+                <span class="badge text-bg-success">Local</span>
+              {% else %}
+                <span class="badge text-bg-primary">Remote</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% if object.mode == "remote" %}
+          <tr>
             <th scope="row">URL</th>
             <td>
               {% if object.url %}
@@ -43,13 +54,21 @@
               {% endif %}
             </td>
           </tr>
+          {% endif %}
         </table>
       </div>
 
       <div class="card mt-3">
         <h5 class="card-header">Configuration</h5>
         <div class="card-body">
-          {% if object.url and object.token %}
+          {% if needs_local_setup %}
+            <a href="{% url 'plugins:netbox_zabbix_sync_plugin:connect_config' pk=object.pk %}" class="btn btn-sm btn-outline-primary me-2">
+              Connect Config
+            </a>
+            <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_config' pk=object.pk %}" class="btn btn-sm btn-outline-primary">
+              Sync Config
+            </a>
+          {% elif object.mode == "local" or object.url and object.token %}
             <a href="{% url 'plugins:netbox_zabbix_sync_plugin:connect_config' pk=object.pk %}" class="btn btn-sm btn-outline-primary me-2">
               Connect Config
             </a>
@@ -65,7 +84,9 @@
       <div class="card mt-3">
         <h5 class="card-header">Sync Schedule</h5>
         <div class="card-body">
-          {% if object.url and object.token %}
+          {% if needs_local_setup %}
+            <span class="text-muted">Configure connection settings to manage the sync schedule.</span>
+          {% elif object.mode == "local" or object.url and object.token %}
             {% if scheduled_job %}
               <table class="table table-hover attr-table mb-3">
                 <tr>
@@ -98,6 +119,93 @@
       {% include 'inc/panels/custom_fields.html' %}
     </div>
     <div class="col col-md-6">
+      {% if object.mode == "local" %}
+        <div class="card mb-3">
+          <h5 class="card-header d-flex justify-content-between align-items-center">
+            Sync Status
+            <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_log_list' pk=object.pk %}" class="btn btn-sm btn-outline-secondary">
+              All Logs
+            </a>
+          </h5>
+          <div class="card-body">
+            <div id="sync-status-content">
+              {% if latest_sync_log %}
+                <table class="table table-hover attr-table mb-0">
+                  <tr>
+                    <th scope="row">Last Run</th>
+                    <td id="sync-started">{{ latest_sync_log.started|date:"Y-m-d H:i:s" }}</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Status</th>
+                    <td id="sync-status">
+                      {% if latest_sync_log.status == "running" %}
+                        <span class="badge text-bg-warning">
+                          <span class="spinner-border spinner-border-sm me-1" role="status"></span>Running
+                        </span>
+                      {% elif latest_sync_log.status == "completed" %}
+                        <span class="badge text-bg-success">Completed</span>
+                      {% else %}
+                        <span class="badge text-bg-danger">Failed</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                  {% if latest_sync_log.finished %}
+                    <tr>
+                      <th scope="row">Finished</th>
+                      <td id="sync-finished">{{ latest_sync_log.finished|date:"Y-m-d H:i:s" }}</td>
+                    </tr>
+                  {% endif %}
+                </table>
+                <a id="sync-log-link" href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_log_detail' pk=latest_sync_log.pk %}" class="btn btn-sm btn-outline-primary mt-2">
+                  View Log Output
+                </a>
+              {% else %}
+                <p class="text-muted mb-0">No sync logs yet.</p>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+
+        <script>
+          document.addEventListener("DOMContentLoaded", function () {
+            const statusUrl = "{% url 'plugins:netbox_zabbix_sync_plugin:runner_sync_status' pk=object.pk %}";
+            const logDetailBase = "{% url 'plugins:netbox_zabbix_sync_plugin:sync_log_detail' pk=0 %}".replace("/0/", "/");
+            const statusEl = document.getElementById("sync-status");
+            const logLink = document.getElementById("sync-log-link");
+            let wasRunning = {% if latest_sync_log.status == "running" %}true{% else %}false{% endif %};
+
+            function poll() {
+              fetch(statusUrl)
+                .then(function (r) { return r.json(); })
+                .then(function (data) {
+                  if (data.is_running) {
+                    statusEl.innerHTML = '<span class="badge text-bg-warning"><span class="spinner-border spinner-border-sm me-1" role="status"></span>Running</span>';
+                    if (logLink && data.sync_log_id) {
+                      logLink.href = logDetailBase + data.sync_log_id + "/";
+                    }
+                    wasRunning = true;
+                    setTimeout(poll, 3000);
+                  } else if (wasRunning) {
+                    // Sync just finished — reload to get fresh data
+                    location.reload();
+                  } else {
+                    // Not running, no change — poll slowly in case a new sync starts
+                    setTimeout(poll, 10000);
+                  }
+                })
+                .catch(function () {
+                  setTimeout(poll, 10000);
+                });
+            }
+
+            {% if latest_sync_log.status == "running" %}
+              setTimeout(poll, 3000);
+            {% else %}
+              setTimeout(poll, 10000);
+            {% endif %}
+          });
+        </script>
+      {% endif %}
       {% include 'inc/panels/tags.html' %}
       {% include 'inc/panels/comments.html' %}
     </div>

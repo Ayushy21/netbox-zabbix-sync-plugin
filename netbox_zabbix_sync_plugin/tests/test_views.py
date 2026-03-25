@@ -16,9 +16,7 @@ class ViewTestBase(TestCase):
 
     @classmethod
     def setUpTestData(cls):
-        cls.user = User.objects.create_superuser(
-            username="testadmin", password="testpass123"
-        )
+        cls.user = User.objects.create_superuser(username="testadmin", password="testpass123")
         cls.runner = SynchronizationRunner.objects.create(
             name="View Test Runner",
             description="Runner for view tests",
@@ -93,6 +91,7 @@ class RunnerEditViewTest(ViewTestBase):
         data = {
             "name": "New Runner",
             "description": "Created via test",
+            "mode": "remote",
             "url": "http://new-runner.example.com:8007",
             "token": "new-token",
             "tags": [],

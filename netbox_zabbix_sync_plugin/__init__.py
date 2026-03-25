@@ -24,6 +24,9 @@ class Netbox_Zabbix_SyncConfig(PluginConfig):
     min_version = "4.5.0"
     max_version = "4.5.99"
     graphql_schema = "graphql.schema"
+    default_settings = {
+        "sync_log_retention": 100,
+    }
 
     def ready(self):
         super().ready()

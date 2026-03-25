@@ -11,6 +11,13 @@ from virtualization.models import VirtualMachine
 
 from ..models import SynchronizationRunner
 
+LOG_LEVEL_CHOICES = [
+    ("DEBUG", "Debug"),
+    ("INFO", "Info"),
+    ("WARNING", "Warning"),
+    ("ERROR", "Error"),
+]
+
 
 class ScheduleSynchronizationForm(forms.Form):
     """
@@ -27,6 +34,14 @@ class ScheduleSynchronizationForm(forms.Form):
         label="Synchronization Runner",
         help_text="Select the runner that will execute this synchronization",
         empty_label=None,
+    )
+    log_level = forms.ChoiceField(
+        choices=LOG_LEVEL_CHOICES,
+        initial="WARNING",
+        required=False,
+        label="Log Level",
+        help_text="Verbosity of the sync log output",
+        widget=forms.RadioSelect,
     )
     device = forms.ModelChoiceField(
         queryset=Device.objects.all(),
@@ -52,4 +67,5 @@ class ScheduleSynchronizationForm(forms.Form):
             payload["device_filter"] = {"name": device.name}
         if vm:
             payload["vm_filter"] = {"name": vm.name}
+        payload["log_level"] = self.cleaned_data.get("log_level", "INFO")
         return payload
