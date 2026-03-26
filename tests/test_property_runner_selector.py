@@ -64,12 +64,14 @@ sys.modules.setdefault("netbox_zabbix_sync_plugin", _pkg)
 
 _views_pkg = ModuleType("netbox_zabbix_sync_plugin.views")
 _views_pkg.__path__ = [str(_plugin_root / "views")]  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.views"] = _views_pkg
+sys.modules.setdefault("netbox_zabbix_sync_plugin.views", _views_pkg)
 
 _svc_pkg = ModuleType("netbox_zabbix_sync_plugin.services")
 _svc_pkg.__path__ = [str(_plugin_root / "services")]  # type: ignore[attr-defined]
 _svc_pkg.WebserverError = type("WebserverError", (Exception,), {})  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.services"] = _svc_pkg
+sys.modules.setdefault("netbox_zabbix_sync_plugin.services", _svc_pkg)
+if not hasattr(sys.modules["netbox_zabbix_sync_plugin.services"], "WebserverError"):
+    sys.modules["netbox_zabbix_sync_plugin.services"].WebserverError = type("WebserverError", (Exception,), {})  # type: ignore[attr-defined]
 
 _zbx_client = ModuleType("netbox_zabbix_sync_plugin.services.zabbix_client")
 _zbx_client.get_host_maintenance = lambda *a, **kw: {  # type: ignore[attr-defined]
@@ -80,15 +82,15 @@ _zbx_client.get_host_maintenance = lambda *a, **kw: {  # type: ignore[attr-defin
 }
 _zbx_client.get_host_problems = lambda *a, **kw: {"problems": [], "error": None}  # type: ignore[attr-defined]
 _zbx_client.get_zabbix_base_url = lambda *a, **kw: None  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.services.zabbix_client"] = _zbx_client
+sys.modules.setdefault("netbox_zabbix_sync_plugin.services.zabbix_client", _zbx_client)
 
 _cfg_cache = ModuleType("netbox_zabbix_sync_plugin.services.config_cache")
 _cfg_cache.get_device_cf = lambda: "zabbix_hostid"  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.services.config_cache"] = _cfg_cache
+sys.modules.setdefault("netbox_zabbix_sync_plugin.services.config_cache", _cfg_cache)
 
 _models_pkg = ModuleType("netbox_zabbix_sync_plugin.models")
 _models_pkg.__path__ = [str(_plugin_root / "models")]  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.models"] = _models_pkg
+sys.modules.setdefault("netbox_zabbix_sync_plugin.models", _models_pkg)
 
 
 class _StubSyncRunnerManager:

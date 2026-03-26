@@ -48,21 +48,23 @@ sys.modules.setdefault("netbox_zabbix_sync_plugin", _pkg)
 
 _svc_pkg = ModuleType("netbox_zabbix_sync_plugin.services")
 _svc_pkg.__path__ = [str(_plugin_root / "services")]  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.services"] = _svc_pkg
+_svc_pkg.WebserverError = type("WebserverError", (Exception,), {})  # type: ignore[attr-defined]
+sys.modules.setdefault("netbox_zabbix_sync_plugin.services", _svc_pkg)
 
 # Stub the HMACClient
 _hmac_mod = ModuleType("netbox_zabbix_sync_plugin.services.hmac_client")
 _hmac_mod.HMACClient = MagicMock  # type: ignore[attr-defined]
 _hmac_mod.logger = MagicMock()  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.services.hmac_client"] = _hmac_mod
+sys.modules.setdefault("netbox_zabbix_sync_plugin.services.hmac_client", _hmac_mod)
 
-# Stub the services __init__ (WebserverError)
-sys.modules["netbox_zabbix_sync_plugin.services"].WebserverError = type("WebserverError", (Exception,), {})  # type: ignore[attr-defined]
+# Ensure WebserverError is present on the services package
+if not hasattr(sys.modules["netbox_zabbix_sync_plugin.services"], "WebserverError"):
+    sys.modules["netbox_zabbix_sync_plugin.services"].WebserverError = type("WebserverError", (Exception,), {})  # type: ignore[attr-defined]
 
 # Stub the models package
 _models_pkg = ModuleType("netbox_zabbix_sync_plugin.models")
 _models_pkg.__path__ = [str(_plugin_root / "models")]  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.models"] = _models_pkg
+sys.modules.setdefault("netbox_zabbix_sync_plugin.models", _models_pkg)
 
 # Stub the synchronization_runner module with RunnerMode
 _runner_mod = ModuleType("netbox_zabbix_sync_plugin.models.synchronization_runner")
@@ -74,7 +76,7 @@ class _RunnerMode:
 
 
 _runner_mod.RunnerMode = _RunnerMode  # type: ignore[attr-defined]
-sys.modules["netbox_zabbix_sync_plugin.models.synchronization_runner"] = _runner_mod
+sys.modules.setdefault("netbox_zabbix_sync_plugin.models.synchronization_runner", _runner_mod)
 
 # Load zabbix_client module
 _zc_path = _plugin_root / "services" / "zabbix_client.py"
