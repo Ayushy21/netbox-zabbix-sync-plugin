@@ -33,6 +33,16 @@
               {% endif %}
             </td>
           </tr>
+          <tr>
+            <th scope="row">Preferred</th>
+            <td>
+              {% if object.preferred %}
+                <span class="badge text-bg-success"><i class="mdi mdi-star"></i> Yes</span>
+              {% else %}
+                <span class="text-muted">No</span>
+              {% endif %}
+            </td>
+          </tr>
           {% if object.mode == "remote" %}
           <tr>
             <th scope="row">URL</th>

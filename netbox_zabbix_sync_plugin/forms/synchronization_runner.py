@@ -29,6 +29,7 @@ class SynchronizationRunnerForm(NetBoxModelForm):
             "name",
             "description",
             "mode",
+            "preferred",
             "url",
             "token",
             "tags",

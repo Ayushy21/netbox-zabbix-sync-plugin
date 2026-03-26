@@ -4,8 +4,7 @@
 {% if tab_hidden %}
   <div class="alert alert-info mb-0" role="alert">
     <i class="mdi mdi-information-outline"></i>
-    Zabbix tab is not available for this {{ object_type|default:"object" }}.
-    A runner must be configured and the {{ object_type|default:"object" }} needs a primary IP address.
+    {{ tab_hidden_reason|default:"Zabbix tab is not available for this object." }}
   </div>
 {% else %}
   <div class="card mt-3">
@@ -17,8 +16,23 @@
         <i class="mdi mdi-sync"></i> Synchronize with Zabbix
       </a>
     </div>
-    <div class="card-body">
+    <div class="card-body" id="zabbix-card-body" data-hostid="{{ zabbix_hostid }}">
 
+      {% if runners|length > 1 %}
+      <div class="d-flex align-items-center mb-3 gap-2" id="runner-selector-bar">
+        <label for="runner-select" class="text-nowrap mb-0">Runner:</label>
+        <select id="runner-select" class="form-select form-select-sm" style="min-width: 200px; max-width: 400px; flex: 1;">
+          {% for r in runners %}
+            <option value="{{ r.pk }}" {% if r.pk == preferred_runner.pk %}selected{% endif %}>{{ r.name }}{% if r.pk == preferred_runner.pk %} ★{% endif %}</option>
+          {% endfor %}
+        </select>
+        <button id="fetch-btn" type="button" class="btn btn-sm btn-outline-primary text-nowrap">
+          <i class="mdi mdi-refresh"></i> Fetch
+        </button>
+      </div>
+      {% endif %}
+
+      <div id="zabbix-data-content">
       {% if not zabbix_hostid %}
         <div class="alert alert-info mb-0" role="alert">
           <i class="mdi mdi-information-outline"></i>
@@ -82,7 +96,13 @@
                         <span class="badge text-bg-secondary">{{ p.severity }}</span>
                       {% endif %}
                     </td>
-                    <td>{{ p.name }}</td>
+                    <td>
+                      {% if p.link %}
+                        <a href="{{ p.link }}" target="_blank" rel="noopener">{{ p.name }}</a>
+                      {% else %}
+                        {{ p.name }}
+                      {% endif %}
+                    </td>
                     <td>{{ p.timestamp|date:"Y-m-d H:i:s" }}</td>
                     <td>
                       {% if p.acknowledged %}
@@ -101,7 +121,114 @@
         {% endif %}
 
       {% endif %}
+      </div>{# /zabbix-data-content #}
     </div>
   </div>
+
+  <script>
+  (function() {
+    const fetchBtn = document.getElementById("fetch-btn");
+    if (!fetchBtn) return;
+
+    const fetchUrl = "{% url 'plugins:netbox_zabbix_sync_plugin:zabbix_tab_fetch' %}";
+
+    fetchBtn.addEventListener("click", function() {
+      const select = document.getElementById("runner-select");
+      const cardBody = document.getElementById("zabbix-card-body");
+      const dataContent = document.getElementById("zabbix-data-content");
+      const runnerPk = select.value;
+      const hostid = cardBody.dataset.hostid;
+
+      if (!hostid) return;
+
+      // Show loading spinner
+      dataContent.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
+
+      fetch(fetchUrl + "?runner_pk=" + encodeURIComponent(runnerPk) + "&hostid=" + encodeURIComponent(hostid))
+        .then(function(response) {
+          if (!response.ok) {
+            return response.json().then(function(data) {
+              throw new Error(data.error || "Request failed (HTTP " + response.status + ")");
+            });
+          }
+          return response.json();
+        })
+        .then(function(data) {
+          dataContent.innerHTML = renderZabbixData(data);
+        })
+        .catch(function(err) {
+          dataContent.innerHTML = '<div class="alert alert-warning mb-0" role="alert"><i class="mdi mdi-alert-outline"></i> ' + escapeHtml(err.message) + '</div>';
+        });
+    });
+
+    function escapeHtml(text) {
+      var div = document.createElement("div");
+      div.appendChild(document.createTextNode(text));
+      return div.innerHTML;
+    }
+
+    function formatTimestamp(ts) {
+      if (!ts) return "";
+      try {
+        return new Date(ts).toLocaleString();
+      } catch(e) {
+        return ts;
+      }
+    }
+
+    function severityBadgeClass(severityNum) {
+      if (severityNum >= 4) return "text-bg-danger";
+      if (severityNum === 3 || severityNum === 2) return "text-bg-warning";
+      if (severityNum === 1) return "text-bg-info";
+      return "text-bg-secondary";
+    }
+
+    function renderZabbixData(data) {
+      var html = "";
+
+      // Maintenance status
+      if (data.maintenance) {
+        var m = data.maintenance;
+        if (m.error) {
+          html += '<div class="alert alert-warning" role="alert"><i class="mdi mdi-alert-outline"></i> Could not fetch maintenance status: ' + escapeHtml(m.error) + '</div>';
+        } else if (m.in_maintenance) {
+          html += '<div class="alert alert-warning" role="alert"><i class="mdi mdi-wrench"></i> <strong>In Maintenance</strong>';
+          if (m.maintenance_name) html += ' &mdash; ' + escapeHtml(m.maintenance_name);
+          if (m.maintenance_until) html += '<br><small>Until ' + escapeHtml(formatTimestamp(m.maintenance_until)) + '</small>';
+          html += '</div>';
+        } else {
+          html += '<div class="alert alert-success" role="alert"><i class="mdi mdi-check-circle-outline"></i> Not in maintenance</div>';
+        }
+      }
+
+      // Problems
+      html += '<h5 class="mt-3">Open Problems</h5>';
+
+      if (data.problems_error) {
+        html += '<div class="alert alert-warning" role="alert"><i class="mdi mdi-alert-outline"></i> Could not fetch problems: ' + escapeHtml(data.problems_error) + '</div>';
+      } else if (data.problems && data.problems.length > 0) {
+        html += '<div class="table-responsive"><table class="table table-hover table-sm"><thead><tr><th>Severity</th><th>Problem</th><th>Time</th><th>Ack</th></tr></thead><tbody>';
+        data.problems.forEach(function(p) {
+          var badgeClass = severityBadgeClass(p.severity_num);
+          var nameCell = p.link
+            ? '<a href="' + escapeHtml(p.link) + '" target="_blank" rel="noopener">' + escapeHtml(p.name) + '</a>'
+            : escapeHtml(p.name);
+          var ackIcon = p.acknowledged
+            ? '<i class="mdi mdi-check text-success" title="Acknowledged"></i>'
+            : '<i class="mdi mdi-close text-danger" title="Not acknowledged"></i>';
+          html += '<tr><td><span class="badge ' + badgeClass + '">' + escapeHtml(p.severity) + '</span></td>';
+          html += '<td>' + nameCell + '</td>';
+          html += '<td>' + escapeHtml(formatTimestamp(p.timestamp)) + '</td>';
+          html += '<td>' + ackIcon + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+      } else {
+        html += '<p class="text-muted mb-0"><i class="mdi mdi-check-circle-outline"></i> No open problems</p>';
+      }
+
+      return html;
+    }
+  })();
+  </script>
 {% endif %}
 {% endblock content %}

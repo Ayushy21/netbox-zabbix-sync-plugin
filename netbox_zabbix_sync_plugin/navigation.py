@@ -26,11 +26,6 @@ actions_items = (
         link_text="Setup Wizard",
         staff_only=True,
     ),
-    PluginMenuItem(
-        link="plugins:netbox_zabbix_sync_plugin:bootstrap",
-        link_text="Bootstrap NetBox",
-        staff_only=True,
-    ),
 )
 
 settings_items = (

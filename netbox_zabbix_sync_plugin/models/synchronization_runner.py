@@ -9,7 +9,9 @@ https://docs.netbox.dev/en/stable/development/models/#netbox-model-features
 """
 
 from django.core.exceptions import ValidationError
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.urls import reverse
 from netbox.models import NetBoxModel
 from netbox.models.features import JobsMixin
@@ -50,6 +52,10 @@ class SynchronizationRunner(JobsMixin, NetBoxModel):
         default=RunnerMode.LOCAL,
         help_text="Backend mode: local (built-in sync) or remote (external webserver)",
     )
+    preferred = models.BooleanField(
+        default=False,
+        help_text="Flag this runner as the preferred runner for the Zabbix tab.",
+    )
 
     class Meta:
         app_label = "netbox_zabbix_sync_plugin"
@@ -79,3 +85,33 @@ class SynchronizationRunner(JobsMixin, NetBoxModel):
         if "token" in data and data["token"]:
             data["token"] = "********"
         return data
+
+    def save(self, *args, **kwargs):
+        with transaction.atomic():
+            others = SynchronizationRunner.objects.select_for_update().exclude(pk=self.pk)
+            if not others.exists():
+                self.preferred = True
+            elif self.preferred:
+                others.update(preferred=False)
+            super().save(*args, **kwargs)
+
+    @classmethod
+    def get_preferred(cls) -> "SynchronizationRunner | None":
+        """Return the preferred runner, the sole runner, or None."""
+        qs = cls.objects.all()
+        count = qs.count()
+        if count == 0:
+            return None
+        if count == 1:
+            return qs.first()
+        return qs.filter(preferred=True).first()
+
+
+@receiver(post_delete, sender=SynchronizationRunner)
+def promote_preferred_on_delete(sender, instance, **kwargs):
+    """When the preferred runner is deleted, promote the lowest-PK remaining runner."""
+    if instance.preferred:
+        next_runner = SynchronizationRunner.objects.order_by("pk").first()
+        if next_runner is not None:
+            next_runner.preferred = True
+            next_runner.save(update_fields=["preferred"])
