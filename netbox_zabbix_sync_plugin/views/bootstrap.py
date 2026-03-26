@@ -44,32 +44,54 @@ def _get_custom_field_defs_from_runner(runner):
     ]
 
 
-# Example config context definitions
+# Example config context definitions — based on the netbox-zabbix-sync wiki:
+# https://github.com/TheNetworkGuy/netbox-zabbix-sync/wiki/Sync-Behavior
 CONFIG_CONTEXTS = [
     {
-        "name": "Zabbix SNMPv3 Example",
-        "description": "Example config context for SNMPv3 monitoring",
+        "name": "Zabbix Agent Interface Example",
+        "description": "Example config context for Zabbix agent interface",
         "data": {
             "zabbix": {
-                "snmpv3": {
-                    "securityname": "snmpuser",
-                    "securitylevel": "authPriv",
-                    "authprotocol": "SHA256",
-                    "authpassphrase": "changeme",
-                    "privprotocol": "AES256",
-                    "privpassphrase": "changeme",
-                }
+                "interface_port": 10050,
+                "interface_type": 1,
             }
         },
     },
     {
-        "name": "Zabbix Custom Template Example",
-        "description": "Example config context for custom template assignment",
-        "data": {"zabbix": {"templates": ["Template OS Linux by Zabbix agent"]}},
+        "name": "Zabbix SNMPv2 Example",
+        "description": "Example config context for SNMPv2 monitoring",
+        "data": {
+            "zabbix": {
+                "interface_port": 161,
+                "interface_type": 2,
+                "snmp": {
+                    "bulk": 1,
+                    "community": "{$SNMP_COMMUNITY}",
+                    "version": 2,
+                },
+            }
+        },
     },
     {
-        "name": "Zabbix Multi-Template Example",
-        "description": "Example config context for multiple template assignment",
+        "name": "Zabbix SNMPv3 Example",
+        "description": "Example config context for SNMPv3 monitoring (uses Zabbix usermacro for auth passphrase)",
+        "data": {
+            "zabbix": {
+                "interface_port": 1610,
+                "interface_type": 2,
+                "snmp": {
+                    "authpassphrase": "{$SNMPV3_AUTH}",
+                    "bulk": 1,
+                    "securitylevel": 1,
+                    "securityname": "MySecurityName",
+                    "version": 3,
+                },
+            }
+        },
+    },
+    {
+        "name": "Zabbix Template Assignment Example",
+        "description": "Example config context for assigning multiple Zabbix templates",
         "data": {
             "zabbix": {
                 "templates": [
@@ -78,6 +100,27 @@ CONFIG_CONTEXTS = [
                 ]
             }
         },
+    },
+    {
+        "name": "Zabbix Tags and Usermacros Example",
+        "description": "Example config context for host tags and usermacros",
+        "data": {
+            "zabbix": {
+                "tags": [
+                    {"environment": "production"},
+                    {"location": "datacenter-01"},
+                ],
+                "usermacros": {
+                    "{$SNMP_COMMUNITY}": "public",
+                    "{$SECRET_MACRO}": {"type": "secret", "value": "SuperSecret"},
+                },
+            }
+        },
+    },
+    {
+        "name": "Zabbix Proxy Example",
+        "description": "Example config context for assigning a Zabbix proxy",
+        "data": {"zabbix": {"proxy": "yourawesomeproxy.local"}},
     },
 ]
 

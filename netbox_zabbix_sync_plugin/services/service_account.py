@@ -42,8 +42,12 @@ _WRITE_OBJECT_TYPES = (
     ("virtualization", "virtualmachine"),
 )
 
+# Journal entry permissions — view + add (app_label, model)
+_JOURNAL_OBJECT_TYPES = (("extras", "journalentry"),)
+
 _READ_PERM_NAME = "Netbox-Zabbix-sync read permissions"
 _WRITE_PERM_NAME = "Netbox-Zabbix-sync write permissions"
+_JOURNAL_PERM_NAME = "Netbox-Zabbix-sync journal permissions"
 
 
 def _ensure_object_permission(name: str, object_types: tuple, actions: list, user) -> None:
@@ -102,6 +106,7 @@ def ensure_service_account(password: str) -> tuple:
     # --- permissions (NetBox ObjectPermission) --------------------------
     _ensure_object_permission(_READ_PERM_NAME, _READ_OBJECT_TYPES, ["view"], user)
     _ensure_object_permission(_WRITE_PERM_NAME, _WRITE_OBJECT_TYPES, ["view", "change"], user)
+    _ensure_object_permission(_JOURNAL_PERM_NAME, _JOURNAL_OBJECT_TYPES, ["view", "add"], user)
 
     # --- token ----------------------------------------------------------
     # Remove any existing tokens so we always return a fresh, known value.
