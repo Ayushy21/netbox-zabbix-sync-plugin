@@ -2,7 +2,6 @@
 Views for NetBox Zabbix Sync Plugin.
 """
 
-from .bootstrap import BootstrapView
 from .connect_config import (
     ConnectConfigEditView,
     ConnectConfigView,
@@ -42,7 +41,6 @@ from .synchronization_runner import (
 from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView, ZabbixTabFetchView
 
 __all__ = (
-    "BootstrapView",
     "ConnectConfigView",
     "ConnectConfigEditView",
     "DeviceForceSyncView",

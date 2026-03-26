@@ -31,7 +31,9 @@ from ..views.bootstrap import (
     CONFIG_CONTEXTS,
     _create_config_contexts,
     _create_custom_fields,
+    _create_custom_links,
     _get_custom_field_defs_from_runner,
+    _get_custom_link_defs,
 )
 
 logger = logging.getLogger(__name__)
@@ -406,7 +408,7 @@ DEFAULT_CUSTOM_FIELDS = [
 
 
 class SetupWizardStep4View(View):
-    """Step 4: Bootstrap — create custom fields, config contexts, sync schedule."""
+    """Step 4: Bootstrap — create custom fields, config contexts, custom links, sync schedule."""
 
     template_name = "netbox_zabbix_sync_plugin/setup_wizard_step4.html"
     complete_template_name = "netbox_zabbix_sync_plugin/setup_wizard_complete.html"
@@ -436,6 +438,42 @@ class SetupWizardStep4View(View):
             )
             return DEFAULT_CUSTOM_FIELDS, True
 
+    def _get_zabbix_base_url_and_device_cf(self, runner):
+        """Resolve the Zabbix base URL and device_cf name from the runner."""
+        from ..services.zabbix_client import get_zabbix_base_url
+
+        zabbix_base_url = None
+        device_cf = "zabbix_hostid"
+
+        try:
+            zabbix_base_url = get_zabbix_base_url(runner)
+        except Exception:
+            logger.warning("Could not resolve Zabbix base URL from runner '%s'", runner.name)
+
+        try:
+            from ..services import get_backend
+
+            backend = get_backend(runner)
+            config = backend.get_sync_config()
+            device_cf = config.get("device_cf", "zabbix_hostid")
+        except Exception:
+            pass
+
+        return zabbix_base_url, device_cf
+
+    def _build_context(self, form, runner, custom_fields):
+        """Build the template context with all preview data."""
+        zabbix_base_url, device_cf = self._get_zabbix_base_url_and_device_cf(runner)
+        custom_links = _get_custom_link_defs(zabbix_base_url or "http://your-zabbix-server", device_cf)
+        return {
+            "form": form,
+            "runner": runner,
+            "custom_fields": custom_fields,
+            "config_contexts": CONFIG_CONTEXTS,
+            "custom_links": custom_links,
+            "zabbix_base_url": zabbix_base_url,
+        }
+
     def get(self, request):
         runner = self._get_runner(request)
         if not runner:
@@ -447,16 +485,7 @@ class SetupWizardStep4View(View):
             messages.warning(request, "Could not fetch sync config, using defaults.")
 
         form = BootstrapForm()
-        return render(
-            request,
-            self.template_name,
-            {
-                "form": form,
-                "runner": runner,
-                "custom_fields": custom_fields,
-                "config_contexts": CONFIG_CONTEXTS,
-            },
-        )
+        return render(request, self.template_name, self._build_context(form, runner, custom_fields))
 
     def post(self, request):
         runner = self._get_runner(request)
@@ -468,16 +497,7 @@ class SetupWizardStep4View(View):
         form = BootstrapForm(request.POST)
 
         if not form.is_valid():
-            return render(
-                request,
-                self.template_name,
-                {
-                    "form": form,
-                    "runner": runner,
-                    "custom_fields": custom_fields,
-                    "config_contexts": CONFIG_CONTEXTS,
-                },
-            )
+            return render(request, self.template_name, self._build_context(form, runner, custom_fields))
 
         results = {}
         has_error = False
@@ -502,6 +522,25 @@ class SetupWizardStep4View(View):
                 messages.error(request, "Error creating config contexts.")
                 has_error = True
 
+        # Create custom links
+        if form.cleaned_data.get("create_custom_links"):
+            try:
+                zabbix_base_url, device_cf = self._get_zabbix_base_url_and_device_cf(runner)
+                if zabbix_base_url:
+                    created, skipped = _create_custom_links(zabbix_base_url, device_cf)
+                    results["custom_links"] = {"created": created, "skipped": skipped}
+                else:
+                    messages.warning(
+                        request,
+                        "Could not determine Zabbix base URL — custom links were not created. "
+                        "You can create them later from the Bootstrap page after configuring the connect config.",
+                    )
+                    results["custom_links"] = {"status": "no_url"}
+            except Exception:
+                logger.exception("Error creating custom links during wizard step 4")
+                messages.error(request, "Error creating custom links.")
+                has_error = True
+
         # Create sync schedule
         if form.cleaned_data.get("create_sync_schedule"):
             try:
@@ -516,16 +555,7 @@ class SetupWizardStep4View(View):
 
         # On error, remain on Step 4 so the user can retry
         if has_error:
-            return render(
-                request,
-                self.template_name,
-                {
-                    "form": form,
-                    "runner": runner,
-                    "custom_fields": custom_fields,
-                    "config_contexts": CONFIG_CONTEXTS,
-                },
-            )
+            return render(request, self.template_name, self._build_context(form, runner, custom_fields))
 
         # Success — clear all wizard session keys
         for key in (SESSION_RUNNER_ID, SESSION_STEP, SESSION_NETBOX_URL, "wizard_netbox_token"):

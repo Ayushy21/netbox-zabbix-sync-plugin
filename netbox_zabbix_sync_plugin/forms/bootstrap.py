@@ -28,3 +28,9 @@ class BootstrapForm(forms.Form):
         initial=False,
         help_text="Enqueue a default hourly sync job for the selected runner",
     )
+    create_custom_links = forms.BooleanField(
+        label="Create Zabbix Custom Links",
+        required=False,
+        initial=True,
+        help_text="Create custom links on Devices and VMs that link to the Zabbix frontend (uses the preferred runner's Zabbix URL)",
+    )

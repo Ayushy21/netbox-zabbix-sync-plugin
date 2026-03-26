@@ -27,6 +27,7 @@
 
           {% render_field form.create_custom_fields %}
           {% render_field form.create_config_contexts %}
+          {% render_field form.create_custom_links %}
           {% render_field form.create_sync_schedule %}
 
           <hr class="my-3">
@@ -45,6 +46,20 @@
               <li>{{ ctx.name }} — {{ ctx.description }}</li>
             {% endfor %}
           </ul>
+
+          <h6>Custom Links (group: Zabbix)</h6>
+          {% if zabbix_base_url %}
+            <ul>
+              {% for cl in custom_links %}
+                <li>{{ cl.name }} — <code>{{ cl.link_url }}</code></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="text-muted">
+              <i class="mdi mdi-alert-outline"></i>
+              Zabbix base URL not available yet — links will use the URL from the runner's connect config once configured.
+            </p>
+          {% endif %}
         </div>
       </div>
 

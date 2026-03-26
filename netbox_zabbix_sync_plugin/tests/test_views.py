@@ -113,15 +113,6 @@ class RunnerDeleteViewTest(ViewTestBase):
         self.assertEqual(response.status_code, 200)
 
 
-class BootstrapViewTest(ViewTestBase):
-    """Tests for the bootstrap view."""
-
-    def test_bootstrap_get(self):
-        url = reverse("plugins:netbox_zabbix_sync_plugin:bootstrap")
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
-
-
 class ScheduleSynchronizationViewTest(ViewTestBase):
     """Tests for the schedule synchronization view."""
 
