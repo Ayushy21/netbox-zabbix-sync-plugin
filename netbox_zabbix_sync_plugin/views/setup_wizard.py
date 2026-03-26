@@ -533,7 +533,7 @@ class SetupWizardStep4View(View):
                     messages.warning(
                         request,
                         "Could not determine Zabbix base URL — custom links were not created. "
-                        "You can create them later from the Bootstrap page after configuring the connect config.",
+                        "You can create them later by re-running the wizard after configuring the connect config.",
                     )
                     results["custom_links"] = {"status": "no_url"}
             except Exception:
