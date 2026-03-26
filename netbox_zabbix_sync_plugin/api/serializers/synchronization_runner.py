@@ -39,6 +39,7 @@ class SynchronizationRunnerSerializer(NetBoxModelSerializer):
             "name",
             "description",
             "mode",
+            "preferred",
             "webserver_url",
             "tags",
             "custom_fields",
@@ -51,4 +52,5 @@ class SynchronizationRunnerSerializer(NetBoxModelSerializer):
             "display",
             "name",
             "mode",
+            "preferred",
         )

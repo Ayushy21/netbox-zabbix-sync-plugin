@@ -15,6 +15,7 @@ from .setup_wizard import (
     SetupWizardStep1View,
     SetupWizardStep2View,
     SetupWizardStep3View,
+    SetupWizardStep4View,
 )
 from .sync_config import (
     SyncConfigDeleteKeyView,
@@ -38,7 +39,7 @@ from .synchronization_runner import (
     SynchronizationRunnerListView,
     SynchronizationRunnerView,
 )
-from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView
+from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView, ZabbixTabFetchView
 
 __all__ = (
     "BootstrapView",
@@ -48,9 +49,11 @@ __all__ = (
     "VMForceSyncView",
     "DeviceZabbixTabView",
     "VMZabbixTabView",
+    "ZabbixTabFetchView",
     "SetupWizardStep1View",
     "SetupWizardStep2View",
     "SetupWizardStep3View",
+    "SetupWizardStep4View",
     "SyncConfigView",
     "SyncConfigEditView",
     "SyncConfigDeleteKeyView",

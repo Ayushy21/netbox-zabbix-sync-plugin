@@ -1,10 +1,11 @@
 """
 Views for the Setup Wizard.
 
-Three-step wizard using Django session to track state:
+Four-step wizard using Django session to track state:
 - Step 1: Mode selection + credentials, validate, create Runner
 - Step 2: Connect config (NetBox/Zabbix credentials), POST to webserver or save locally
 - Step 3: Sync config options, POST to webserver or save locally
+- Step 4: Bootstrap — create custom fields, config contexts, sync schedule
 """
 
 import logging
@@ -14,6 +15,7 @@ from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.views.generic import View
 
+from ..forms.bootstrap import BootstrapForm
 from ..forms.setup_wizard import (
     SYNC_CONFIG_CATEGORIES,
     SetupWizardStep1Form,
@@ -25,6 +27,12 @@ from ..models.synchronization_runner import RunnerMode
 from ..services import WebserverError
 from ..services.hmac_client import HMACClient
 from ..services.service_account import ensure_service_account
+from ..views.bootstrap import (
+    CONFIG_CONTEXTS,
+    _create_config_contexts,
+    _create_custom_fields,
+    _get_custom_field_defs_from_runner,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +77,7 @@ class SetupWizardStep1View(View):
         url = form.cleaned_data["url"]
         token = form.cleaned_data["token"]
 
-        # Validate connectivity via health check
+        # Validate connectivity via health check (unauthenticated GET /)
         client = HMACClient(url, token)
         try:
             client.health_check()
@@ -79,6 +87,17 @@ class SetupWizardStep1View(View):
         except Exception:
             logger.exception("Unexpected error during health check for %s", url)
             messages.error(request, "An unexpected error occurred while connecting to the webserver.")
+            return render(request, self.template_name, {"form": form})
+
+        # Validate HMAC token with an authenticated request (GET /connect_config)
+        try:
+            client.get("/connect_config")
+        except WebserverError as e:
+            messages.error(request, e.message)
+            return render(request, self.template_name, {"form": form})
+        except Exception:
+            logger.exception("Unexpected error validating token for %s", url)
+            messages.error(request, "An unexpected error occurred while validating the token.")
             return render(request, self.template_name, {"form": form})
 
         # Create or update the Runner
@@ -338,18 +357,8 @@ class SetupWizardStep3View(View):
             defaults={"config": payload.get("config", payload)},
         )
 
-        # Clean up wizard session state
-        request.session.pop(SESSION_RUNNER_ID, None)
-        request.session.pop(SESSION_STEP, None)
-        request.session.pop(SESSION_NETBOX_URL, None)
-        request.session.pop("wizard_netbox_token", None)
-
-        messages.success(request, "Setup wizard completed successfully.")
-        return render(
-            request,
-            "netbox_zabbix_sync_plugin/setup_wizard_complete.html",
-            {"runner": runner},
-        )
+        request.session[SESSION_STEP] = 4
+        return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step4")
 
     def _handle_remote_post(self, request, form, runner):
         """Remote mode: POST to webserver via HMACClient (existing flow)."""
@@ -373,13 +382,160 @@ class SetupWizardStep3View(View):
                 {"form": form, "runner": runner, "categories": SYNC_CONFIG_CATEGORIES},
             )
 
-        # Clean up wizard session state
-        request.session.pop(SESSION_RUNNER_ID, None)
-        request.session.pop(SESSION_STEP, None)
+        request.session[SESSION_STEP] = 4
+        return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step4")
 
-        messages.success(request, "Setup wizard completed successfully.")
+
+# Default custom field definitions used when sync config is unavailable
+DEFAULT_CUSTOM_FIELDS = [
+    {
+        "name": "zabbix_hostid",
+        "label": "Zabbix Hostid",
+        "type": "integer",
+        "content_types": ["dcim.device", "virtualization.virtualmachine"],
+        "description": "Zabbix host ID (default — sync config unavailable)",
+    },
+    {
+        "name": "zabbix_template",
+        "label": "Zabbix Template",
+        "type": "text",
+        "content_types": ["dcim.devicetype"],
+        "description": "Zabbix template name (default — sync config unavailable)",
+    },
+]
+
+
+class SetupWizardStep4View(View):
+    """Step 4: Bootstrap — create custom fields, config contexts, sync schedule."""
+
+    template_name = "netbox_zabbix_sync_plugin/setup_wizard_step4.html"
+    complete_template_name = "netbox_zabbix_sync_plugin/setup_wizard_complete.html"
+
+    def _get_runner(self, request):
+        """Validate session state and return runner, or None."""
+        runner_id = request.session.get(SESSION_RUNNER_ID)
+        step = request.session.get(SESSION_STEP, 0)
+        if not runner_id or step < 4:
+            return None
+        try:
+            return SynchronizationRunner.objects.get(pk=runner_id)
+        except SynchronizationRunner.DoesNotExist:
+            return None
+
+    def _get_custom_fields(self, runner):
+        """Resolve custom field defs from runner's sync config, with fallback.
+
+        Returns (custom_fields, used_fallback) tuple.
+        """
+        try:
+            return _get_custom_field_defs_from_runner(runner), False
+        except Exception:
+            logger.warning(
+                "Could not fetch sync config from runner '%s', using defaults",
+                runner.name,
+            )
+            return DEFAULT_CUSTOM_FIELDS, True
+
+    def get(self, request):
+        runner = self._get_runner(request)
+        if not runner:
+            messages.warning(request, "Wizard session expired, please start again.")
+            return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step1")
+
+        custom_fields, used_fallback = self._get_custom_fields(runner)
+        if used_fallback:
+            messages.warning(request, "Could not fetch sync config, using defaults.")
+
+        form = BootstrapForm()
         return render(
             request,
-            "netbox_zabbix_sync_plugin/setup_wizard_complete.html",
-            {"runner": runner},
+            self.template_name,
+            {
+                "form": form,
+                "runner": runner,
+                "custom_fields": custom_fields,
+                "config_contexts": CONFIG_CONTEXTS,
+            },
+        )
+
+    def post(self, request):
+        runner = self._get_runner(request)
+        if not runner:
+            messages.warning(request, "Wizard session expired, please start again.")
+            return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step1")
+
+        custom_fields, used_fallback = self._get_custom_fields(runner)
+        form = BootstrapForm(request.POST)
+
+        if not form.is_valid():
+            return render(
+                request,
+                self.template_name,
+                {
+                    "form": form,
+                    "runner": runner,
+                    "custom_fields": custom_fields,
+                    "config_contexts": CONFIG_CONTEXTS,
+                },
+            )
+
+        results = {}
+        has_error = False
+
+        # Create custom fields
+        if form.cleaned_data.get("create_custom_fields"):
+            try:
+                created, skipped = _create_custom_fields(custom_fields)
+                results["custom_fields"] = {"created": created, "skipped": skipped}
+            except Exception:
+                logger.exception("Error creating custom fields during wizard step 4")
+                messages.error(request, "Error creating custom fields.")
+                has_error = True
+
+        # Create config contexts
+        if form.cleaned_data.get("create_config_contexts"):
+            try:
+                created, skipped = _create_config_contexts()
+                results["config_contexts"] = {"created": created, "skipped": skipped}
+            except Exception:
+                logger.exception("Error creating config contexts during wizard step 4")
+                messages.error(request, "Error creating config contexts.")
+                has_error = True
+
+        # Create sync schedule
+        if form.cleaned_data.get("create_sync_schedule"):
+            try:
+                from ..jobs import SyncJob
+
+                SyncJob.enqueue_once(instance=runner, interval=60)
+                results["sync_schedule"] = {"status": "scheduled", "runner": runner.name}
+            except Exception:
+                logger.exception("Error creating sync schedule during wizard step 4")
+                messages.error(request, "Error creating sync schedule.")
+                has_error = True
+
+        # On error, remain on Step 4 so the user can retry
+        if has_error:
+            return render(
+                request,
+                self.template_name,
+                {
+                    "form": form,
+                    "runner": runner,
+                    "custom_fields": custom_fields,
+                    "config_contexts": CONFIG_CONTEXTS,
+                },
+            )
+
+        # Success — clear all wizard session keys
+        for key in (SESSION_RUNNER_ID, SESSION_STEP, SESSION_NETBOX_URL, "wizard_netbox_token"):
+            request.session.pop(key, None)
+
+        return render(
+            request,
+            self.complete_template_name,
+            {
+                "runner": runner,
+                "results": results,
+            },
         )

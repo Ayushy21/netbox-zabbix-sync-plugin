@@ -66,16 +66,42 @@ sys.modules["netbox_zabbix_sync_plugin.views"] = _views_pkg
 # Stub the services package and zabbix_client module
 _svc_pkg = ModuleType("netbox_zabbix_sync_plugin.services")
 _svc_pkg.__path__ = [str(_plugin_root / "services")]  # type: ignore[attr-defined]
+_svc_pkg.WebserverError = type("WebserverError", (Exception,), {})  # type: ignore[attr-defined]
 sys.modules["netbox_zabbix_sync_plugin.services"] = _svc_pkg
 
 _zbx_client = ModuleType("netbox_zabbix_sync_plugin.services.zabbix_client")
 _zbx_client.get_host_maintenance = lambda *a, **kw: {}  # type: ignore[attr-defined]
 _zbx_client.get_host_problems = lambda *a, **kw: {}  # type: ignore[attr-defined]
+_zbx_client.get_zabbix_base_url = lambda *a, **kw: None  # type: ignore[attr-defined]
 sys.modules["netbox_zabbix_sync_plugin.services.zabbix_client"] = _zbx_client
+
+_cfg_cache = ModuleType("netbox_zabbix_sync_plugin.services.config_cache")
+_cfg_cache.get_device_cf = lambda: "zabbix_hostid"  # type: ignore[attr-defined]
+sys.modules["netbox_zabbix_sync_plugin.services.config_cache"] = _cfg_cache
 
 # Stub the models package
 _models_pkg = ModuleType("netbox_zabbix_sync_plugin.models")
 _models_pkg.__path__ = [str(_plugin_root / "models")]  # type: ignore[attr-defined]
+
+
+class _StubSyncRunnerManager:
+    def all(self):
+        return []
+
+    def get(self, **kwargs):
+        raise LookupError("stub")
+
+
+class _StubSynchronizationRunner:
+    objects = _StubSyncRunnerManager()
+    DoesNotExist = type("DoesNotExist", (Exception,), {})
+
+    @classmethod
+    def get_preferred(cls):
+        return None
+
+
+_models_pkg.SynchronizationRunner = _StubSynchronizationRunner  # type: ignore[attr-defined]
 sys.modules["netbox_zabbix_sync_plugin.models"] = _models_pkg
 
 # Now load the zabbix_tab module with proper package context

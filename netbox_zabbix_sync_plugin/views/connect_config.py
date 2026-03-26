@@ -108,21 +108,22 @@ class ConnectConfigEditView(View):
         # Determine auth type from current config
         auth_type = "token" if config.get("zabbix_token") else "userpass"
 
-        # Auto-check "edit" toggles when the stored value is empty,
-        # since an empty credential will never work.
+        # Auto-check "edit" toggles only when the stored value is genuinely
+        # empty — an empty credential will never work so the user must fill it.
+        # For remote runners the API hides sensitive values, so we can never
+        # know whether they are stored; default to unchecked (user opts in).
         from ..models.synchronization_runner import RunnerMode
 
-        edit_netbox_token = not config.get("netbox_token")
-        edit_zabbix_password = False
-        edit_zabbix_token = False
         if runner.mode == RunnerMode.LOCAL:
             cc = runner.connect_config
+            edit_netbox_token = not cc.netbox_token
             edit_zabbix_password = not cc.zabbix_password
             edit_zabbix_token = not cc.zabbix_token
         else:
-            # For remote, we don't have the raw values — only check if present in config
-            edit_zabbix_password = not config.get("zabbix_password")
-            edit_zabbix_token = not config.get("zabbix_token")
+            # Remote: sensitive fields are hidden by the API — never auto-check
+            edit_netbox_token = False
+            edit_zabbix_password = False
+            edit_zabbix_token = False
 
         form = ConnectConfigEditForm(
             initial={
