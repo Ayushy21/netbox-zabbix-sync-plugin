@@ -18,11 +18,40 @@
           </p>
         </div>
 
+        {% if results %}
+          <div class="card mb-3">
+            <div class="card-header"><strong>Bootstrap Results</strong></div>
+            <div class="card-body">
+              {% if results.custom_fields %}
+                <h5>Custom Fields</h5>
+                {% if results.custom_fields.created %}
+                  <p class="text-success">Created: {{ results.custom_fields.created|join:", " }}</p>
+                {% endif %}
+                {% if results.custom_fields.skipped %}
+                  <p class="text-muted">Skipped (already exist): {{ results.custom_fields.skipped|join:", " }}</p>
+                {% endif %}
+              {% endif %}
+              {% if results.config_contexts %}
+                <h5>Config Contexts</h5>
+                {% if results.config_contexts.created %}
+                  <p class="text-success">Created: {{ results.config_contexts.created|join:", " }}</p>
+                {% endif %}
+                {% if results.config_contexts.skipped %}
+                  <p class="text-muted">Skipped (already exist): {{ results.config_contexts.skipped|join:", " }}</p>
+                {% endif %}
+              {% endif %}
+              {% if results.sync_schedule %}
+                <h5>Sync Schedule</h5>
+                <p class="text-success">Status: {{ results.sync_schedule.status }}{% if results.sync_schedule.runner %} ({{ results.sync_schedule.runner }}){% endif %}</p>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+
         <p>You can now:</p>
         <ul>
           <li>View and edit the connect configuration from the runner detail page</li>
           <li>Adjust sync settings at any time</li>
-          <li>Set up a recurring sync schedule via the Bootstrap utility</li>
         </ul>
       </div>
     </div>

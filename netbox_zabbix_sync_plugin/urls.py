@@ -55,12 +55,13 @@ urlpatterns = (
     path("sync-logs/<int:pk>/poll/", views.SyncLogPollView.as_view(), name="sync_log_poll"),
     path("runners/<int:pk>/sync-status/", views.RunnerSyncStatusView.as_view(), name="runner_sync_status"),
     # ── Actions ──────────────────────────────────────────────
+    path("zabbix-tab/fetch/", views.ZabbixTabFetchView.as_view(), name="zabbix_tab_fetch"),
     path("sync/", views.ScheduleSynchronizationView.as_view(), name="schedule_synchronization"),
     path("sync/device/<int:pk>/", views.DeviceForceSyncView.as_view(), name="force_sync_device"),
     path("sync/vm/<int:pk>/", views.VMForceSyncView.as_view(), name="force_sync_vm"),
-    # ── Wizard & Bootstrap ───────────────────────────────────
+    # ── Wizard ─────────────────────────────────────────────
     path("setup-wizard/step1/", views.SetupWizardStep1View.as_view(), name="setup_wizard_step1"),
     path("setup-wizard/step2/", views.SetupWizardStep2View.as_view(), name="setup_wizard_step2"),
     path("setup-wizard/step3/", views.SetupWizardStep3View.as_view(), name="setup_wizard_step3"),
-    path("bootstrap/", views.BootstrapView.as_view(), name="bootstrap"),
+    path("setup-wizard/step4/", views.SetupWizardStep4View.as_view(), name="setup_wizard_step4"),
 )

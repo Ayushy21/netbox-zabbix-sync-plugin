@@ -79,8 +79,11 @@ class URLResolutionTest(TestCase):
     def test_setup_wizard_step3(self):
         self.assertIsNotNone(self._resolve("setup_wizard_step3"))
 
-    def test_bootstrap(self):
-        self.assertIsNotNone(self._resolve("bootstrap"))
+    def test_setup_wizard_step4(self):
+        self.assertIsNotNone(self._resolve("setup_wizard_step4"))
+
+    def test_zabbix_tab_fetch(self):
+        self.assertIsNotNone(self._resolve("zabbix_tab_fetch"))
 
     def test_api_runner_list(self):
         url = reverse("plugins-api:netbox_zabbix_sync_plugin-api:synchronizationrunner-list")

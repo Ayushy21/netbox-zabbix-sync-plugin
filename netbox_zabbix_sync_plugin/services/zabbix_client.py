@@ -1,74 +1,54 @@
 """
-Zabbix API client with lazy-init caching.
+Zabbix API client with per-runner session caching.
 
-Connects to Zabbix using credentials from the first runner's ConnectConfig
-model (local mode) or fetched from the webserver via HMACClient (remote mode).
-The authenticated session is cached with a TTL to avoid re-authenticating on
-every page load. If no runner exists or credentials are unavailable, all
-methods return empty results with an error flag.
+Connects to Zabbix using credentials from a runner's ConnectConfig model
+(local mode) or fetched from the webserver via HMACClient (remote mode).
+Each runner gets its own cached session keyed by runner PK, with a TTL to
+avoid re-authenticating on every page load. If no runner is provided or
+credentials are unavailable, all methods return empty results with an error flag.
 """
+
+from __future__ import annotations
 
 import logging
 import threading
 import time
 from datetime import UTC, datetime
+from typing import TYPE_CHECKING
 
 from zabbix_utils import APIRequestError, ProcessingError, ZabbixAPI
 
 from .hmac_client import HMACClient
+
+if TYPE_CHECKING:
+    from ..models.synchronization_runner import SynchronizationRunner
 
 logger = logging.getLogger(__name__)
 
 # Cache TTL in seconds
 _CACHE_TTL = 300  # 5 minutes
 
-# Module-level cache (shared across requests within the same process)
+# Per-runner cache: runner_pk -> (zapi, cached_at)
 _cache_lock = threading.Lock()
-_cached_zapi: ZabbixAPI | None = None
-_cached_at: float = 0.0
+_cache: dict[int, tuple[ZabbixAPI, float]] = {}
 
 
-def _is_cache_valid() -> bool:
-    return _cached_zapi is not None and (time.time() - _cached_at) < _CACHE_TTL
+def _get_zabbix_api(runner: SynchronizationRunner) -> ZabbixAPI | None:
+    """Get or create a cached ZabbixAPI session for the given runner.
 
+    Looks up the cache by ``runner.pk``. If the cached entry is still within
+    the TTL, it is returned immediately. Otherwise a new session is
+    authenticated using the runner's credentials and stored in the cache.
 
-def _invalidate_cache() -> None:
-    global _cached_zapi, _cached_at
-    try:
-        if _cached_zapi is not None:
-            # Only logout user/password sessions. Token-based sessions must
-            # NOT call logout() — that would revoke the API token on the
-            # Zabbix server, which is destructive.
-            if not getattr(_cached_zapi, "_ZabbixAPI__use_token", False):
-                _cached_zapi.logout()
-    except Exception:
-        pass
-    _cached_zapi = None
-    _cached_at = 0.0
-
-
-def _get_zabbix_api() -> ZabbixAPI | None:
-    """Get or create a cached ZabbixAPI session.
-
-    Fetches connection config from the runner's ConnectConfig model (local mode)
-    or from the webserver via HMACClient (remote mode). The authenticated session
-    is cached with a TTL.
-    Returns None if no runner exists or connection fails.
+    Returns None if connection fails.
     """
-    global _cached_zapi, _cached_at
+    from ..models.synchronization_runner import RunnerMode
 
     with _cache_lock:
-        if _is_cache_valid():
-            return _cached_zapi
-
-        # Import here to avoid circular imports at module level
-        from ..models import SynchronizationRunner
-        from ..models.synchronization_runner import RunnerMode
-
-        runner = SynchronizationRunner.objects.first()
-        if not runner:
-            logger.debug("No runner configured — cannot connect to Zabbix")
-            return None
+        if runner.pk in _cache:
+            zapi, cached_at = _cache[runner.pk]
+            if (time.time() - cached_at) < _CACHE_TTL:
+                return zapi
 
         if runner.mode == RunnerMode.LOCAL:
             # Read credentials directly from the ConnectConfig model
@@ -84,7 +64,7 @@ def _get_zabbix_api() -> ZabbixAPI | None:
                 logger.warning("Could not read connect config for local runner '%s'", runner.name)
                 return None
         else:
-            # Remote mode: fetch from webserver via HMACClient (existing behavior)
+            # Remote mode: fetch from webserver via HMACClient
             if not runner.url or not runner.token:
                 logger.debug("No runner URL/token configured — cannot connect to Zabbix")
                 return None
@@ -116,10 +96,9 @@ def _get_zabbix_api() -> ZabbixAPI | None:
                 return None
 
             zapi.check_auth()
-            _cached_zapi = zapi
-            _cached_at = time.time()
-            logger.info("Zabbix API session cached (version %s)", zapi.version)
-            return _cached_zapi
+            _cache[runner.pk] = (zapi, time.time())
+            logger.info("Zabbix API session cached for runner '%s' (version %s)", runner.name, zapi.version)
+            return zapi
         except (APIRequestError, ProcessingError) as e:
             logger.error("Zabbix API auth failed: %s", e)
             return None
@@ -128,7 +107,20 @@ def _get_zabbix_api() -> ZabbixAPI | None:
             return None
 
 
-def get_host_maintenance(hostid: str) -> dict:
+def invalidate_cache(runner_pk: int) -> None:
+    """Clear the cached Zabbix API session for a specific runner."""
+    with _cache_lock:
+        entry = _cache.pop(runner_pk, None)
+        if entry is not None:
+            zapi, _ = entry
+            try:
+                if not getattr(zapi, "_ZabbixAPI__use_token", False):
+                    zapi.logout()
+            except Exception:
+                pass
+
+
+def get_host_maintenance(hostid: str, runner: SynchronizationRunner) -> dict:
     """Get maintenance status for a Zabbix host.
 
     Returns dict with keys:
@@ -137,13 +129,13 @@ def get_host_maintenance(hostid: str) -> dict:
         - maintenance_until (int timestamp or None)
         - error (str or None)
     """
-    zapi = _get_zabbix_api()
+    zapi = _get_zabbix_api(runner)
     if zapi is None:
         return {
             "in_maintenance": False,
             "maintenance_name": None,
             "maintenance_until": None,
-            "error": "Zabbix unavailable",
+            "error": f"Zabbix unavailable (runner: {runner.name})",
         }
 
     try:
@@ -188,16 +180,17 @@ def get_host_maintenance(hostid: str) -> dict:
         return {"in_maintenance": False, "maintenance_name": None, "maintenance_until": None, "error": str(e)}
 
 
-def get_host_problems(hostid: str) -> dict:
+def get_host_problems(hostid: str, runner: SynchronizationRunner) -> dict:
     """Get current open problems for a Zabbix host.
 
     Returns dict with keys:
-        - problems (list of dicts with: eventid, name, severity, timestamp, acknowledged)
+        - problems (list of dicts with: eventid, name, severity, timestamp,
+          acknowledged, triggerid)
         - error (str or None)
     """
-    zapi = _get_zabbix_api()
+    zapi = _get_zabbix_api(runner)
     if zapi is None:
-        return {"problems": [], "error": "Zabbix unavailable"}
+        return {"problems": [], "error": f"Zabbix unavailable (runner: {runner.name})"}
 
     severity_map = {
         "0": "Not classified",
@@ -211,7 +204,7 @@ def get_host_problems(hostid: str) -> dict:
     try:
         problems = zapi.problem.get(
             hostids=hostid,
-            output=["eventid", "name", "severity", "clock", "acknowledged"],
+            output=["eventid", "name", "severity", "clock", "acknowledged", "objectid"],
             recent=True,
             sortfield="eventid",
             sortorder="DESC",
@@ -228,6 +221,7 @@ def get_host_problems(hostid: str) -> dict:
                     "severity_num": int(p.get("severity", 0)),
                     "timestamp": datetime.fromtimestamp(clock, tz=UTC) if clock else None,
                     "acknowledged": str(p.get("acknowledged")) == "1",
+                    "triggerid": p.get("objectid", ""),
                 }
             )
 
@@ -235,3 +229,32 @@ def get_host_problems(hostid: str) -> dict:
     except Exception as e:
         logger.error("Error fetching problems for host %s: %s", hostid, e)
         return {"problems": [], "error": str(e)}
+
+
+def get_zabbix_base_url(runner: SynchronizationRunner) -> str | None:
+    """Derive the Zabbix frontend base URL from a runner's config.
+
+    For local runners: reads ConnectConfig.zabbix_url
+    For remote runners: fetches from webserver GET /connect_config
+    Returns None if unavailable. Strips trailing '/api_jsonrpc.php' if present.
+    """
+    from ..models.synchronization_runner import RunnerMode
+
+    try:
+        if runner.mode == RunnerMode.LOCAL:
+            url = runner.connect_config.zabbix_url
+        else:
+            client = HMACClient(runner.url, runner.token)
+            config = client.get("/connect_config")
+            url = config.get("config", {}).get("zabbix_url", "")
+
+        if not url:
+            return None
+
+        if url.endswith("/api_jsonrpc.php"):
+            url = url[: -len("/api_jsonrpc.php")]
+
+        url = url.rstrip("/")
+        return url or None
+    except Exception:
+        return None

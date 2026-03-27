@@ -20,6 +20,7 @@ class SynchronizationRunnerTable(NetBoxTable):
 
     name = tables.Column(linkify=True)
     url = tables.Column(verbose_name="URL")
+    preferred = tables.BooleanColumn(verbose_name="Preferred")
     tags = TagColumn(url_name="plugins:netbox_zabbix_sync_plugin:synchronizationrunner_list")
 
     class Meta(NetBoxTable.Meta):
@@ -29,6 +30,8 @@ class SynchronizationRunnerTable(NetBoxTable):
             "id",
             "name",
             "description",
+            "mode",
+            "preferred",
             "url",
             "tags",
             "created",
@@ -38,5 +41,7 @@ class SynchronizationRunnerTable(NetBoxTable):
         default_columns = (
             "name",
             "description",
+            "mode",
+            "preferred",
             "url",
         )
