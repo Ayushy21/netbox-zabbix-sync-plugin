@@ -44,6 +44,7 @@ urlpatterns = (
     path("runners/<int:pk>/connect-config/edit/", views.ConnectConfigEditView.as_view(), name="connect_config_edit"),
     path("runners/<int:pk>/sync-config/", views.SyncConfigView.as_view(), name="sync_config"),
     path("runners/<int:pk>/sync-config/edit/", views.SyncConfigEditView.as_view(), name="sync_config_edit"),
+    path("runners/<int:pk>/sync-config/import/", views.ImportConfigView.as_view(), name="sync_config_import"),
     path(
         "runners/<int:pk>/sync-config/delete/<str:key>/",
         views.SyncConfigDeleteKeyView.as_view(),

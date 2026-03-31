@@ -1,0 +1,65 @@
+{% extends 'generic/_base.html' %}
+
+{% block title %}Import config.py — {{ runner.name }}{% endblock %}
+
+{% block content %}
+<div class="row">
+  <div class="col col-md-12">
+
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="alert">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    <form action="" method="post" enctype="multipart/form-data" class="form form-horizontal">
+      {% csrf_token %}
+
+      <div class="card">
+        <div class="card-header">
+          <strong>Import config.py</strong>
+        </div>
+        <div class="card-body">
+          <p class="text-muted">
+            Upload your existing <code>config.py</code> from the standalone netbox-zabbix-sync CLI tool.
+            Recognized sync settings will be imported; connection credentials are ignored.
+          </p>
+
+          {% if form.errors %}
+            <div class="alert alert-danger" role="alert">
+              {% for field, errors in form.errors.items %}
+                {% for error in errors %}
+                  <p class="mb-0">{{ error }}</p>
+                {% endfor %}
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="mb-3 row">
+            <label for="{{ form.config_file.id_for_label }}" class="col-sm-3 col-form-label">
+              {{ form.config_file.label }}
+            </label>
+            <div class="col-sm-9">
+              {{ form.config_file }}
+              {% if form.config_file.help_text %}
+                <div class="form-text text-muted">{{ form.config_file.help_text }}</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-end my-3">
+        <a href="{% url 'plugins:netbox_zabbix_sync_plugin:sync_config' pk=runner.pk %}" class="btn btn-outline-secondary">
+          Cancel
+        </a>
+        <button type="submit" class="btn btn-primary">
+          Import
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock content %}

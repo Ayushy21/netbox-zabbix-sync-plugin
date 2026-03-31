@@ -84,10 +84,19 @@ def _ensure_object_permission(name: str, object_types: tuple, actions: list, use
     logger.debug("ObjectPermission '%s': actions=%s, object_types=%d, user=%s", name, actions, len(cts), user.username)
 
 
-def ensure_service_account(password: str) -> tuple:
-    """Create or update the service account and return ``(user, token_plaintext)``.
+def service_account_exists() -> bool:
+    """Return ``True`` if the service account user already exists."""
+    User = get_user_model()
+    return User.objects.filter(username=SERVICE_ACCOUNT_USERNAME).exists()
 
-    * Creates a Django user with the given *password* (or reuses an existing one).
+
+def ensure_service_account(password: str | None = None) -> tuple:
+    """Create or reuse the service account and return ``(user, token_plaintext)``.
+
+    * If the user does not exist, *password* is required and a new user is
+      created with that password.
+    * If the user already exists, the password is **not** changed (the
+      *password* parameter is ignored).  Only a fresh API token is generated.
     * Deletes any previous API tokens for the user and generates a fresh v2 one.
     * Creates NetBox ObjectPermissions for read and write access.
     * Returns the user instance and the plaintext token value.
@@ -99,9 +108,14 @@ def ensure_service_account(password: str) -> tuple:
         username=SERVICE_ACCOUNT_USERNAME,
         defaults={"is_active": True},
     )
-    user.set_password(password)
-    user.save()
-    logger.info("Service account '%s': %s", SERVICE_ACCOUNT_USERNAME, "created" if created else "updated")
+    if created:
+        if not password:
+            raise ValueError("Password is required when creating a new service account.")
+        user.set_password(password)
+        user.save()
+        logger.info("Service account '%s': created", SERVICE_ACCOUNT_USERNAME)
+    else:
+        logger.info("Service account '%s': reused (password unchanged)", SERVICE_ACCOUNT_USERNAME)
 
     # --- permissions (NetBox ObjectPermission) --------------------------
     _ensure_object_permission(_READ_PERM_NAME, _READ_OBJECT_TYPES, ["view"], user)

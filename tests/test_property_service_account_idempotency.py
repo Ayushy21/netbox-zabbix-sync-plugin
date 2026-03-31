@@ -200,10 +200,11 @@ def test_service_account_creation_is_idempotent(n_calls, password):
     for i, (_, tok) in enumerate(results):
         assert isinstance(tok, str) and tok.startswith("nbt_"), f"Call {i + 1} returned invalid v2 token: {tok!r}"
 
-    # set_password was called N times (once per invocation)
-    assert mock_user.set_password.call_count == n_calls
-    # save was called N times
-    assert mock_user.save.call_count == n_calls
+    # set_password is called only on the first invocation (account creation);
+    # subsequent calls reuse the existing account without changing the password.
+    assert mock_user.set_password.call_count == 1
+    # save is called only on the first invocation (after set_password)
+    assert mock_user.save.call_count == 1
 
     # ObjectPermission.objects.get_or_create was called 3x per invocation
     # (read perms, write perms, journal perms)
