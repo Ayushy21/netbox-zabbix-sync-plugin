@@ -113,11 +113,11 @@ class ConfigImporter:
         for key, val in recognized.items():
             if isinstance(val, bool):
                 out[key] = "true" if val else "false"
-            elif isinstance(val, (dict, list)):
+            elif isinstance(val, dict | list):
                 out[key] = json.dumps(val)
             elif isinstance(val, str):
                 out[key] = val
-            elif isinstance(val, (int, float)):
+            elif isinstance(val, int | float):
                 out[key] = str(val)
             elif val is None:
                 out[key] = "false"
