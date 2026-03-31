@@ -24,7 +24,7 @@ This plugin requires **NetBox 4.5** or later.
 
 | NetBox Version | Plugin Version |
 | -------------- | -------------- |
-| 4.5+           | 0.4.1          |
+| 4.5+           | 0.4.2          |
 
 For more detailed compatibility information, see
 [COMPATIBILITY.md](COMPATIBILITY.md).
