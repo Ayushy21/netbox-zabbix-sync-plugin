@@ -2,6 +2,7 @@
 Forms for NetBox Zabbix Sync Plugin.
 """
 
+from .import_config import ImportConfigForm
 from .setup_wizard import (
     SYNC_CONFIG_CATEGORIES,
     SYNC_CONFIG_DEFAULTS,
@@ -20,6 +21,7 @@ from .synchronization_runner import (
 __all__ = (
     "SYNC_CONFIG_CATEGORIES",
     "SYNC_CONFIG_DEFAULTS",
+    "ImportConfigForm",
     "SetupWizardStep1Form",
     "SetupWizardStep2Form",
     "SetupWizardStep3Form",

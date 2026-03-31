@@ -10,6 +10,7 @@ from .force_sync import (
     DeviceForceSyncView,
     VMForceSyncView,
 )
+from .import_config import ImportConfigView
 from .setup_wizard import (
     SetupWizardStep1View,
     SetupWizardStep2View,
@@ -43,6 +44,7 @@ from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView, ZabbixTabFetchView
 __all__ = (
     "ConnectConfigView",
     "ConnectConfigEditView",
+    "ImportConfigView",
     "DeviceForceSyncView",
     "VMForceSyncView",
     "DeviceZabbixTabView",

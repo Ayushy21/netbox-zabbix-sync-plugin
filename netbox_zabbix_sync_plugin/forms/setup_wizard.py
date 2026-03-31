@@ -104,7 +104,7 @@ class SetupWizardStep1Form(forms.Form):
             if not cleaned.get("token"):
                 self.add_error("token", "HMAC token is required for remote mode.")
         elif mode == local_value:
-            if not cleaned.get("service_account_password"):
+            if self.fields["service_account_password"].required and not cleaned.get("service_account_password"):
                 self.add_error("service_account_password", "Service account password is required for local mode.")
             if cleaned.get("deployment_type") == "custom" and not cleaned.get("custom_port"):
                 self.add_error("custom_port", "Port is required for custom deployment type.")

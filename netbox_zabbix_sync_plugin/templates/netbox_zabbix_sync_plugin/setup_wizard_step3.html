@@ -6,6 +6,51 @@
 {% block content %}
 <div class="row">
   <div class="col col-md-12">
+
+    {# Display Django messages (success/error from import) #}
+    {% if messages %}
+      {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}" role="alert">
+          {{ message }}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {# Collapsible Import config.py panel #}
+    <div class="card mb-3">
+      <div class="card-header" role="button" data-bs-toggle="collapse" data-bs-target="#importConfigPanel" aria-expanded="false" aria-controls="importConfigPanel">
+        <strong>Import config.py</strong>
+        <span class="text-muted ms-2">(optional — upload an existing config file to pre-populate the form)</span>
+      </div>
+      <div class="collapse" id="importConfigPanel">
+        <div class="card-body">
+          <p class="text-muted">
+            If you are migrating from the standalone netbox-zabbix-sync CLI tool, upload your
+            <code>config.py</code> file to automatically populate the sync settings below.
+          </p>
+          <form action="" method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="import">
+            <div class="mb-3">
+              <label for="id_config_file" class="form-label">config.py file</label>
+              <input type="file" name="config_file" id="id_config_file" class="form-control" accept=".py">
+              {% if import_form and import_form.config_file.errors %}
+                <div class="text-danger mt-1">
+                  {% for error in import_form.config_file.errors %}
+                    <p>{{ error }}</p>
+                  {% endfor %}
+                </div>
+              {% endif %}
+              <div class="form-text">Upload your netbox-zabbix-sync config.py file (.py only, max 1 MB)</div>
+            </div>
+            <button type="submit" class="btn btn-outline-primary">
+              Import
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
     <form action="" method="post" class="form form-horizontal">
       {% csrf_token %}
 

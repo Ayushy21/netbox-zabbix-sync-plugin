@@ -8,6 +8,7 @@ Four-step wizard using Django session to track state:
 - Step 4: Bootstrap — create custom fields, config contexts, sync schedule
 """
 
+import json
 import logging
 
 from django import forms as django_forms
@@ -16,6 +17,7 @@ from django.shortcuts import redirect, render
 from django.views.generic import View
 
 from ..forms.bootstrap import BootstrapForm
+from ..forms.import_config import ImportConfigForm
 from ..forms.setup_wizard import (
     SYNC_CONFIG_CATEGORIES,
     SetupWizardStep1Form,
@@ -25,8 +27,9 @@ from ..forms.setup_wizard import (
 from ..models import ConnectConfig, SyncConfig, SynchronizationRunner
 from ..models.synchronization_runner import RunnerMode
 from ..services import WebserverError
+from ..services.config_importer import ConfigImporter
 from ..services.hmac_client import HMACClient
-from ..services.service_account import ensure_service_account
+from ..services.service_account import ensure_service_account, service_account_exists
 from ..views.bootstrap import (
     CONFIG_CONTEXTS,
     _create_config_contexts,
@@ -42,6 +45,64 @@ SESSION_RUNNER_ID = "wizard_runner_id"
 SESSION_STEP = "wizard_step"
 SESSION_NETBOX_URL = "wizard_netbox_url"
 
+# Form fields that are BooleanField in SetupWizardStep3Form
+_BOOLEAN_FIELDS = frozenset(
+    {
+        "templates_config_context",
+        "templates_config_context_overrule",
+        "clustering",
+        "create_hostgroups",
+        "create_journal",
+        "traverse_regions",
+        "traverse_site_groups",
+        "extended_site_properties",
+        "inventory_sync",
+        "tag_sync",
+        "tag_lower",
+        "sync_vms",
+        "full_proxy_sync",
+    }
+)
+
+# Form fields that use Textarea widgets (JSON content)
+_JSON_FIELDS = frozenset(
+    {
+        "device_inventory_map",
+        "vm_inventory_map",
+        "device_usermacro_map",
+        "vm_usermacro_map",
+        "device_tag_map",
+        "vm_tag_map",
+        "zabbix_device_removal",
+        "zabbix_device_disable",
+        "nb_device_filter",
+        "nb_vm_filter",
+    }
+)
+
+
+def _config_to_form_initial(config: dict[str, str]) -> dict:
+    """Convert a merged config dict (string values) to form-compatible initial values.
+
+    - Boolean strings "true"/"false" → Python bool (for BooleanField)
+    - JSON strings → pretty-printed JSON string (for Textarea fields)
+    - Plain strings → unchanged
+    """
+    initial: dict = {}
+    for key, value in config.items():
+        if key in _BOOLEAN_FIELDS:
+            initial[key] = value.lower() == "true"
+        elif key in _JSON_FIELDS:
+            # Try to parse and pretty-print JSON; fall back to raw string
+            try:
+                parsed = json.loads(value)
+                initial[key] = json.dumps(parsed, indent=2)
+            except (json.JSONDecodeError, TypeError):
+                initial[key] = value
+        else:
+            initial[key] = value
+    return initial
+
 
 class SetupWizardStep1View(View):
     """Step 1: Mode selection + credentials, validate connectivity, create Runner."""
@@ -49,7 +110,12 @@ class SetupWizardStep1View(View):
     template_name = "netbox_zabbix_sync_plugin/setup_wizard_step1.html"
 
     def get(self, request):
+        account_exists = service_account_exists()
         form = SetupWizardStep1Form()
+
+        if account_exists:
+            # Password is not needed when reusing an existing service account
+            form.fields["service_account_password"].required = False
 
         # Warn if a local runner already exists — re-running the wizard
         # will regenerate the service account token and invalidate the old one.
@@ -61,12 +127,26 @@ class SetupWizardStep1View(View):
                 "Re-running the wizard will generate a new API token and invalidate the current one.",
             )
 
-        return render(request, self.template_name, {"form": form})
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "service_account_exists": account_exists},
+        )
 
     def post(self, request):
+        account_exists = service_account_exists()
         form = SetupWizardStep1Form(request.POST)
+
+        if account_exists:
+            # Password is not needed when reusing an existing service account
+            form.fields["service_account_password"].required = False
+
         if not form.is_valid():
-            return render(request, self.template_name, {"form": form})
+            return render(
+                request,
+                self.template_name,
+                {"form": form, "service_account_exists": account_exists},
+            )
 
         mode = form.cleaned_data["mode"]
 
@@ -116,14 +196,19 @@ class SetupWizardStep1View(View):
 
     def _handle_local(self, request, form):
         """Local mode: create runner with blank url/token, create service account."""
-        password = form.cleaned_data["service_account_password"]
+        account_exists = service_account_exists()
+        password = form.cleaned_data.get("service_account_password") or None
 
         try:
             _user, token_plaintext = ensure_service_account(password)
         except Exception:
             logger.exception("Failed to create service account")
             messages.error(request, "An unexpected error occurred while creating the service account.")
-            return render(request, self.template_name, {"form": form})
+            return render(
+                request,
+                self.template_name,
+                {"form": form, "service_account_exists": account_exists},
+            )
 
         # Create or update the Runner (local mode, blank url/token)
         runner, _created = SynchronizationRunner.objects.update_or_create(
@@ -338,6 +423,11 @@ class SetupWizardStep3View(View):
             messages.warning(request, "Wizard session expired, please start again.")
             return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step1")
 
+        action = request.POST.get("action")
+
+        if action == "import":
+            return self._handle_import(request, runner)
+
         form = SetupWizardStep3Form(request.POST)
         if not form.is_valid():
             return render(
@@ -349,6 +439,60 @@ class SetupWizardStep3View(View):
         if self._is_local(runner):
             return self._handle_local_post(request, form, runner)
         return self._handle_remote_post(request, form, runner)
+
+    def _handle_import(self, request, runner):
+        """Handle action=import: validate upload, parse config, re-render form with imported values."""
+        import_form = ImportConfigForm(request.POST, request.FILES)
+        if not import_form.is_valid():
+            # Re-render with a blank sync config form and the import errors
+            form = SetupWizardStep3Form()
+            return render(
+                request,
+                self.template_name,
+                {
+                    "form": form,
+                    "runner": runner,
+                    "categories": SYNC_CONFIG_CATEGORIES,
+                    "import_form": import_form,
+                },
+            )
+
+        uploaded_file = import_form.cleaned_data["config_file"]
+        source = uploaded_file.read().decode("utf-8", errors="replace")
+
+        importer = ConfigImporter()
+        result = importer.import_config(source)
+
+        if result.error:
+            messages.error(request, f"Failed to parse config.py: {result.error}")
+            form = SetupWizardStep3Form()
+            return render(
+                request,
+                self.template_name,
+                {
+                    "form": form,
+                    "runner": runner,
+                    "categories": SYNC_CONFIG_CATEGORIES,
+                    "import_form": import_form,
+                },
+            )
+
+        # Convert merged config to form-compatible initial values
+        initial = _config_to_form_initial(result.merged_config)
+        form = SetupWizardStep3Form(initial=initial)
+
+        count = len(result.recognized_keys)
+        messages.success(
+            request,
+            f"Imported {count} setting{'s' if count != 1 else ''} from config.py. "
+            "Review the values below and click Save & Continue.",
+        )
+
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "runner": runner, "categories": SYNC_CONFIG_CATEGORIES},
+        )
 
     def _handle_local_post(self, request, form, runner):
         """Local mode: save sync config to SyncConfig model."""

@@ -50,7 +50,14 @@
           </div>
 
           <div id="local-fields" style="display:none;">
-            {% render_field form.service_account_password %}
+            {% if service_account_exists %}
+              <div class="alert alert-info" role="alert">
+                The service account <code>netbox-zabbix-sync</code> already exists.
+                A new API token will be generated for it. The existing password will not be changed.
+              </div>
+            {% else %}
+              {% render_field form.service_account_password %}
+            {% endif %}
 
             <div class="mb-3 row">
               <label class="col-sm-3 col-form-label">{{ form.deployment_type.label }}</label>
@@ -109,7 +116,7 @@
       } else {
         remoteFields.style.display = "none";
         localFields.style.display = "";
-        submitBtn.textContent = "Create Service Account & Continue";
+        submitBtn.textContent = {% if service_account_exists %}"Generate Token & Continue"{% else %}"Create Service Account & Continue"{% endif %};
       }
     }
 
