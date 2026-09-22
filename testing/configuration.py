@@ -48,8 +48,12 @@ API_TOKEN_PEPPERS = {1: "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOP"}
 # For testing, allow all hosts
 ALLOWED_HOSTS = ["*"]
 
-# Enable debug mode for testing
-DEBUG = True
+# DEBUG must stay off for CI test runs: newer NetBox releases (bundled with a
+# newer django-debug-toolbar) auto-install the toolbar app whenever DEBUG is
+# True, and its own system check (debug_toolbar.E001) then refuses to run
+# under `manage.py test`. We don't need the interactive toolbar for headless
+# test runs anyway.
+DEBUG = False
 
 # Plugin configuration
 PLUGINS = [
