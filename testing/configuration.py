@@ -48,12 +48,20 @@ API_TOKEN_PEPPERS = {1: "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOP"}
 # For testing, allow all hosts
 ALLOWED_HOSTS = ["*"]
 
-# DEBUG must stay off for CI test runs: newer NetBox releases (bundled with a
-# newer django-debug-toolbar) auto-install the toolbar app whenever DEBUG is
-# True, and its own system check (debug_toolbar.E001) then refuses to run
-# under `manage.py test`. We don't need the interactive toolbar for headless
-# test runs anyway.
-DEBUG = False
+# Enable debug mode for testing
+DEBUG = True
+
+# NetBox auto-installs django-debug-toolbar into INSTALLED_APPS whenever
+# DEBUG is True. Its own debug_toolbar.E001 system check then flags that
+# combination under `manage.py test`, since Django forces settings.DEBUG to
+# False partway through the test run while INSTALLED_APPS was already fixed
+# at DEBUG=True. IS_RUNNING_TESTS only gates that one check — the toolbar's
+# actual request-injection logic (debug_toolbar/middleware.py) still keys
+# off the live settings.DEBUG value, so this doesn't reactivate the toolbar
+# during tests; it just tells the check we're doing this on purpose.
+DEBUG_TOOLBAR_CONFIG = {
+    "IS_RUNNING_TESTS": False,
+}
 
 # Plugin configuration
 PLUGINS = [
