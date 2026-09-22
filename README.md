@@ -20,11 +20,11 @@ The features the plugin provides should be listed here. For example:
 
 ## Compatibility
 
-This plugin requires **NetBox 4.5** or later.
+This plugin requires **NetBox 4.5** through **4.7**.
 
 | NetBox Version | Plugin Version |
 | -------------- | -------------- |
-| 4.5+           | 0.4.2          |
+| 4.5 - 4.7      | 0.5.0          |
 
 For more detailed compatibility information, see
 [COMPATIBILITY.md](COMPATIBILITY.md).

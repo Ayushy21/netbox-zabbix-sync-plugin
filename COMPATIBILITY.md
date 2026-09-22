@@ -4,11 +4,13 @@ This document tracks the minimum and maximum supported NetBox versions for each 
 
 | Plugin Version | Minimum NetBox Version | Maximum NetBox Version |
 |----------------|------------------------|------------------------|
+| 0.5.0 | 4.5.0 | 4.7.99 |
 | 0.1.0 | 4.5.0 | 4.5.99 |
 
 ## Notes
 
 - This plugin requires Python 3.12 or later
+- NetBox 4.6 upgraded its underlying framework to Django 6.0 (from 5.1) and now requires PostgreSQL 15+ and Redis 6.0+; make sure your NetBox host meets those requirements before upgrading past 4.5
 - Always test your plugin with the target NetBox version before upgrading in production
 - Check the [NetBox release notes](https://docs.netbox.dev/en/stable/release-notes/) for breaking changes
 

@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-09-22
+
+### Release Summary
+Minor release restoring compatibility with current NetBox releases. No plugin code changes were required — the codebase did not use any of the APIs removed or changed in NetBox 4.6/4.7 (hierarchical/ltree models, `Service.protocol`/`ports`, the `querystring` template tag, `registry['models']`, `DEFAULT_ACTION_PERMISSIONS`, etc.). This release simply raises the declared compatibility ceiling and verifies it in CI.
+
+### Changed
+- Raised `max_version` from `4.5.99` to `4.7.99` in the plugin config to allow installation on NetBox 4.6 and 4.7
+- CI now runs integration tests against both NetBox v4.5.5 (minimum supported) and v4.7.1 (latest) to guard the full supported range
+- Bumped the `netbox-types` dev dependency to `>=4.6.5` for accurate type stubs
+- Added a `Framework :: Django :: 6.0` classifier alongside the existing `5.1` one, since NetBox 4.6 upgraded its underlying Django version
+
 ## [0.1.0] - 2026-03-06
 
 ### Release Summary
