@@ -48,20 +48,18 @@ API_TOKEN_PEPPERS = {1: "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOP"}
 # For testing, allow all hosts
 ALLOWED_HOSTS = ["*"]
 
-# Enable debug mode for testing
-DEBUG = True
-
-# NetBox auto-installs django-debug-toolbar into INSTALLED_APPS whenever
-# DEBUG is True. Its own debug_toolbar.E001 system check then flags that
-# combination under `manage.py test`, since Django forces settings.DEBUG to
-# False partway through the test run while INSTALLED_APPS was already fixed
-# at DEBUG=True. IS_RUNNING_TESTS only gates that one check — the toolbar's
-# actual request-injection logic (debug_toolbar/middleware.py) still keys
-# off the live settings.DEBUG value, so this doesn't reactivate the toolbar
-# during tests; it just tells the check we're doing this on purpose.
-DEBUG_TOOLBAR_CONFIG = {
-    "IS_RUNNING_TESTS": False,
-}
+# Keep DEBUG off for `manage.py test` runs. Django's test runner forces
+# settings.DEBUG to False unconditionally once tests start regardless of
+# this value, so setting it True here buys nothing for test debugging — it
+# only leaves a stale window at startup where NetBox bakes debug_toolbar
+# into INSTALLED_APPS (computed before the test runner overrides DEBUG)
+# while the URLconf (evaluated after the override) never wires in the
+# toolbar's URLs, which trips its own debug_toolbar.E001 system check.
+#
+# NetBox hardcodes DEBUG_TOOLBAR_CONFIG in netbox/settings.py, ignoring
+# anything set here, so the toolbar's own documented IS_RUNNING_TESTS
+# escape hatch isn't reachable through this configuration module either.
+DEBUG = False
 
 # Plugin configuration
 PLUGINS = [
