@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+- All plugin pages now enforce NetBox permissions. Previously any logged-in user could view and change connect config (NetBox/Zabbix credentials) and sync config, run the setup wizard, trigger syncs and read sync logs and Zabbix data. Viewing requires `view_synchronizationrunner`, changing or starting a sync requires `change_synchronizationrunner`, and NetBox permission constraints are honoured (a runner excluded by a constraint returns 404).
+- The setup wizard can no longer be used to gain privileges:
+  - Local mode creates a service account with its own permissions and API token, so it now requires permission to add and change users, object permissions and tokens.
+  - Updating an existing runner through the wizard requires change permission on that runner.
+  - The bootstrap step requires `extras.add_customfield`, `extras.add_configcontext` or `extras.add_customlink` for the objects it is asked to create.
+- The Zabbix tab now applies the user's device and virtual machine permission constraints, and only shows runners the user may view.
+- The Zabbix tab's data endpoint takes a device or VM instead of a raw Zabbix host ID, so Zabbix data can only be fetched for objects the user can see.
+- Force sync and the sync form only offer runners the user may change and devices and VMs the user may view.
+
+### Known issues
+- NetBox 4.7.0 and later: new devices are not synced to Zabbix until the library supports NetBox 4.7 (see `COMPATIBILITY.md`).
+
 ## [0.5.0] - 2026-09-22
 
 ### Release Summary

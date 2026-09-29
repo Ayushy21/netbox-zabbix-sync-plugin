@@ -9,11 +9,11 @@ import logging
 
 from core.choices import JobIntervalChoices, JobStatusChoices
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.views.generic import View
 
 from ..jobs import SyncJob
-from ..models import SynchronizationRunner
+from .mixins import RunnerPermissionMixin
 
 logger = logging.getLogger(__name__)
 
@@ -26,13 +26,13 @@ def _get_scheduled_job(runner):
     return SyncJob.get_jobs(instance=runner).filter(status__in=JobStatusChoices.ENQUEUED_STATE_CHOICES).first()
 
 
-class SyncScheduleView(View):
+class SyncScheduleView(RunnerPermissionMixin, View):
     """Manage the sync schedule for a runner."""
 
     template_name = "netbox_zabbix_sync_plugin/sync_schedule.html"
 
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         job = _get_scheduled_job(runner)
 
         return render(
@@ -47,7 +47,7 @@ class SyncScheduleView(View):
         )
 
     def post(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         action = request.POST.get("action")
 
         if action == "delete":

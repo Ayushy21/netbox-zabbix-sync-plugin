@@ -10,5 +10,6 @@ from .test_api import *  # noqa: F401, F403
 from .test_filtersets import *  # noqa: F401, F403
 from .test_graphql import *  # noqa: F401, F403
 from .test_models import *  # noqa: F401, F403
+from .test_permissions import *  # noqa: F401, F403
 from .test_urls import *  # noqa: F401, F403
 from .test_views import *  # noqa: F401, F403

@@ -7,18 +7,18 @@ Display and edit connect config (NetBox/Zabbix credentials) stored on the webser
 import logging
 
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.views.generic import View
 
 from ..forms.connect_config import ConnectConfigEditForm
-from ..models import SynchronizationRunner
 from ..services import WebserverError, get_backend
 from ..services.masking import SENSITIVE_FIELDS, mask_value
+from .mixins import RunnerPermissionMixin
 
 logger = logging.getLogger(__name__)
 
 
-class ConnectConfigView(View):
+class ConnectConfigView(RunnerPermissionMixin, View):
     """Display connect config with masked sensitive fields."""
 
     template_name = "netbox_zabbix_sync_plugin/connect_config.html"
@@ -34,7 +34,7 @@ class ConnectConfigView(View):
     )
 
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         from ..models.synchronization_runner import RunnerMode
 
         is_remote = runner.mode == RunnerMode.REMOTE
@@ -80,17 +80,18 @@ class ConnectConfigView(View):
         )
 
 
-class ConnectConfigEditView(View):
+class ConnectConfigEditView(RunnerPermissionMixin, View):
     """Edit connect config and send PATCH with only changed fields."""
 
     template_name = "netbox_zabbix_sync_plugin/connect_config_edit.html"
+    runner_actions = {"GET": "change", "POST": "change"}
 
     def _get_current_config(self, runner):
         backend = get_backend(runner)
         return backend.get_connect_config()
 
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
 
         try:
             config = self._get_current_config(runner)
@@ -139,7 +140,7 @@ class ConnectConfigEditView(View):
         return render(request, self.template_name, {"form": form, "runner": runner})
 
     def post(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         form = ConnectConfigEditForm(request.POST)
 
         if not form.is_valid():

@@ -7,6 +7,10 @@ This document tracks the minimum and maximum supported NetBox versions for each 
 | 0.5.0 | 4.5.0 | 4.7.99 |
 | 0.1.0 | 4.5.0 | 4.5.99 |
 
+## Known issues
+
+- **NetBox 4.7.0 and later: new devices are not synced to Zabbix.** NetBox 4.7 returns selection custom fields in a new format that pynetbox, and therefore the netbox-zabbix-sync library, cannot write back yet. Creating a new host in Zabbix fails, and hostgroup formats that use selection custom fields stop resolving. This affects local runners, and remote runners whose webserver syncs a NetBox 4.7 instance. The plugin itself works on NetBox 4.7; the fix has to come from pynetbox and the library. Follow [netbox-zabbix-sync#231](https://github.com/TheNetworkGuy/netbox-zabbix-sync/issues/231) for the status.
+
 ## Notes
 
 - This plugin requires Python 3.12 or later
