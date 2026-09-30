@@ -7,6 +7,12 @@ name: Publish Python 🐍 distribution 📦 to PyPI
 # without the version-controlling files being updated (the version itself is
 # derived from the tag by setuptools_scm, so any pushed tag is buildable, but
 # a Release is the intentional "ship this" action).
+#
+# The `release` event fires regardless of which branch the tagged commit is
+# on — a Release can be drafted from a feature branch or `develop` just as
+# easily as from `main`. GitHub's `target_commitish` field is not a reliable
+# guard here (it's only used when the tag doesn't exist yet), so the "Verify
+# the release is on main" step below checks it directly with git instead.
 on:
   release:
     types: [published]
@@ -19,7 +25,14 @@ jobs:
     steps:
     - uses: actions/checkout@v6
       with:
-        fetch-depth: 0  # full history + tags, required by setuptools_scm to derive the version
+        fetch-depth: 0  # full history + tags, required by setuptools_scm and the main-branch check below
+    - name: Verify the release is on main
+      run: |
+        git fetch origin main --quiet
+        if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+          echo "::error::Release commit $GITHUB_SHA is not on main. Refusing to publish releases cut from other branches."
+          exit 1
+        fi
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
