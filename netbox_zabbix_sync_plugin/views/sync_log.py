@@ -7,16 +7,22 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.views.generic import View
 
-from ..models import SynchronizationRunner, SyncLog
+from ..models import SyncLog
+from .mixins import RunnerPermissionMixin
 
 LOGS_PER_PAGE = 25
 
 
-class SyncLogListView(View):
+def _get_sync_log(runners, pk):
+    """Return a sync log belonging to one of ``runners``, or raise Http404."""
+    return get_object_or_404(SyncLog.objects.select_related("runner").filter(runner__in=runners), pk=pk)
+
+
+class SyncLogListView(RunnerPermissionMixin, View):
     """Show sync logs for a runner with pagination."""
 
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         logs_qs = runner.sync_logs.all()
         paginator = Paginator(logs_qs, LOGS_PER_PAGE)
         page_number = request.GET.get("page", 1)
@@ -28,11 +34,11 @@ class SyncLogListView(View):
         )
 
 
-class SyncLogDetailView(View):
+class SyncLogDetailView(RunnerPermissionMixin, View):
     """Show a single sync log entry."""
 
     def get(self, request, pk):
-        sync_log = get_object_or_404(SyncLog.objects.select_related("runner"), pk=pk)
+        sync_log = _get_sync_log(self.runners, pk)
         return render(
             request,
             "netbox_zabbix_sync_plugin/sync_log_detail.html",
@@ -40,11 +46,13 @@ class SyncLogDetailView(View):
         )
 
 
-class SyncLogPollView(View):
+class SyncLogPollView(RunnerPermissionMixin, View):
     """JSON endpoint for polling a running sync log's status and new output."""
 
+    json_errors = True
+
     def get(self, request, pk):
-        sync_log = get_object_or_404(SyncLog, pk=pk)
+        sync_log = _get_sync_log(self.runners, pk)
         # offset = number of characters the client already has
         offset = int(request.GET.get("offset", 0))
         output = sync_log.output[offset:]
@@ -58,11 +66,13 @@ class SyncLogPollView(View):
         )
 
 
-class RunnerSyncStatusView(View):
+class RunnerSyncStatusView(RunnerPermissionMixin, View):
     """JSON endpoint for checking if a runner has a sync currently running."""
 
+    json_errors = True
+
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         running_log = runner.sync_logs.filter(status="running").first()
         if running_log:
             return JsonResponse(

@@ -2,45 +2,58 @@
 Views for synchronization scheduling and execution.
 """
 
+import json
 import logging
 
+from dcim.models import Device
 from django.contrib import messages
 from django.shortcuts import redirect, render
 from django.views.generic import View
+from virtualization.models import VirtualMachine
 
 from ..forms.synchronization import ScheduleSynchronizationForm
+from ..models import SynchronizationRunner
 from ..services import WebserverError, get_backend
+from .mixins import RunnerPermissionMixin
 
 logger = logging.getLogger(__name__)
 
 
-class ScheduleSynchronizationView(View):
-    """Schedule a synchronization, optionally filtered by device or VM."""
+class ScheduleSynchronizationView(RunnerPermissionMixin, View):
+    """Schedule a synchronization, optionally filtered by device or VM.
 
-    def get(self, request):
-        form = ScheduleSynchronizationForm(initial=request.GET)
-        runner_modes = self._get_runner_modes()
+    The form only offers runners the user may change and devices/VMs the user may view.
+    """
+
+    template_name = "netbox_zabbix_sync_plugin/schedule_synchronization.html"
+
+    def _get_form(self, request, *args, **kwargs) -> ScheduleSynchronizationForm:
+        form = ScheduleSynchronizationForm(*args, **kwargs)
+        user = request.user
+        form.fields["runner"].queryset = SynchronizationRunner.objects.restrict(user, "change")
+        form.fields["device"].queryset = Device.objects.restrict(user, "view")
+        form.fields["vm"].queryset = VirtualMachine.objects.restrict(user, "view")
+        return form
+
+    def _render(self, request, form):
+        runners = form.fields["runner"].queryset
         return render(
             request,
-            "netbox_zabbix_sync_plugin/schedule_synchronization.html",
+            self.template_name,
             {
                 "form": form,
-                "runner_modes_json": runner_modes,
+                "runner_modes_json": json.dumps({str(r.pk): r.mode for r in runners}),
             },
         )
 
+    def get(self, request):
+        form = self._get_form(request, initial=request.GET)
+        return self._render(request, form)
+
     def post(self, request):
-        form = ScheduleSynchronizationForm(request.POST)
-        runner_modes = self._get_runner_modes()
+        form = self._get_form(request, request.POST)
         if not form.is_valid():
-            return render(
-                request,
-                "netbox_zabbix_sync_plugin/schedule_synchronization.html",
-                {
-                    "form": form,
-                    "runner_modes_json": runner_modes,
-                },
-            )
+            return self._render(request, form)
 
         runner = form.cleaned_data["runner"]
         payload = form.get_sync_payload()
@@ -50,35 +63,14 @@ class ScheduleSynchronizationView(View):
             result = backend.trigger_sync(payload)
         except RuntimeError as e:
             messages.error(request, str(e))
-            return render(
-                request,
-                "netbox_zabbix_sync_plugin/schedule_synchronization.html",
-                {
-                    "form": form,
-                    "runner_modes_json": runner_modes,
-                },
-            )
+            return self._render(request, form)
         except WebserverError as e:
             messages.error(request, e.message)
-            return render(
-                request,
-                "netbox_zabbix_sync_plugin/schedule_synchronization.html",
-                {
-                    "form": form,
-                    "runner_modes_json": runner_modes,
-                },
-            )
+            return self._render(request, form)
         except Exception:
             logger.exception("Unexpected error triggering sync for runner %s", runner.name)
             messages.error(request, "An unexpected error occurred.")
-            return render(
-                request,
-                "netbox_zabbix_sync_plugin/schedule_synchronization.html",
-                {
-                    "form": form,
-                    "runner_modes_json": runner_modes,
-                },
-            )
+            return self._render(request, form)
 
         # If the backend returned a sync_log_id (local mode), redirect to the live log view
         sync_log_id = result.get("sync_log_id") if isinstance(result, dict) else None
@@ -97,13 +89,3 @@ class ScheduleSynchronizationView(View):
         else:
             messages.success(request, f"Full sync triggered via runner '{runner.name}'.")
             return redirect(runner.get_absolute_url())
-
-    @staticmethod
-    def _get_runner_modes() -> str:
-        """Return a JSON string mapping runner PKs to their mode."""
-        import json
-
-        from ..models import SynchronizationRunner
-
-        modes = {str(r.pk): r.mode for r in SynchronizationRunner.objects.all()}
-        return json.dumps(modes)

@@ -16,7 +16,8 @@
         <i class="mdi mdi-sync"></i> Synchronize with Zabbix
       </a>
     </div>
-    <div class="card-body" id="zabbix-card-body" data-hostid="{{ zabbix_hostid }}">
+    <div class="card-body" id="zabbix-card-body" data-hostid="{{ zabbix_hostid|default_if_none:'' }}"
+         data-object-type="{{ object_type }}" data-object-pk="{{ object.pk }}">
 
       {% if runners|length > 1 %}
       <div class="d-flex align-items-center mb-3 gap-2" id="runner-selector-bar">
@@ -144,7 +145,12 @@
       // Show loading spinner
       dataContent.innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary" role="status"><span class="visually-hidden">Loading...</span></div></div>';
 
-      fetch(fetchUrl + "?runner_pk=" + encodeURIComponent(runnerPk) + "&hostid=" + encodeURIComponent(hostid))
+      const params = new URLSearchParams({
+        runner_pk: runnerPk,
+        object_type: cardBody.dataset.objectType,
+        object_pk: cardBody.dataset.objectPk,
+      });
+      fetch(fetchUrl + "?" + params.toString())
         .then(function(response) {
           if (!response.ok) {
             return response.json().then(function(data) {

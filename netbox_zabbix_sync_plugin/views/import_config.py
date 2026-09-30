@@ -10,26 +10,27 @@ import logging
 
 from django.contrib import messages
 from django.http import Http404
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.views.generic import View
 
 from ..forms.import_config import ImportConfigForm
-from ..models import SynchronizationRunner
 from ..models.sync_config import SyncConfig
 from ..models.synchronization_runner import RunnerMode
 from ..services.config_importer import ConfigImporter
+from .mixins import RunnerPermissionMixin
 
 logger = logging.getLogger(__name__)
 
 
-class ImportConfigView(View):
+class ImportConfigView(RunnerPermissionMixin, View):
     """Import a config.py file and save the merged config to SyncConfig."""
 
     template_name = "netbox_zabbix_sync_plugin/import_config.html"
+    runner_actions = {"GET": "change", "POST": "change"}
 
     def _get_local_runner(self, pk):
         """Return the runner if it exists and is local-mode, else raise Http404."""
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         if runner.mode != RunnerMode.LOCAL:
             raise Http404("Import is only available for local-mode runners.")
         return runner
