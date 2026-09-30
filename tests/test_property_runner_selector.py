@@ -174,34 +174,28 @@ def test_runner_selector_bar_visibility(n):
     runners = _FakeQuerySet(_FakeRunner(pk=i, name=f"runner-{i}", preferred=(i == 0)) for i in range(n))
 
     # The selector bar visibility is determined by runners|length > 1 in the
-    # template. We verify the context provides the correct runners list.
-    # Patch SynchronizationRunner.objects.all() to return our fake queryset
-    original_all = _mod.SynchronizationRunner.objects.all
-    _mod.SynchronizationRunner.objects.all = lambda: runners
+    # template. We verify the context provides the runners it was given (the
+    # view passes only the runners the user may view).
+    if n == 0:
+        # No runners — _build_zabbix_context won't be called (tab hidden)
+        # Just verify the runners list would be empty
+        assert len(runners) == 0
+        # Selector bar should NOT be visible (0 is not > 1)
+        assert not (len(runners) > 1)
+    else:
+        preferred = runners[0]
+        obj = _FakeObj(hostid="12345")
+        ctx = _build_zabbix_context(obj, "device", preferred, runners)
 
-    try:
-        if n == 0:
-            # No runners — _build_zabbix_context won't be called (tab hidden)
-            # Just verify the runners list would be empty
-            assert len(runners) == 0
-            # Selector bar should NOT be visible (0 is not > 1)
-            assert not (len(runners) > 1)
+        ctx_runners = list(ctx["runners"])
+        assert len(ctx_runners) == n, f"Context should contain {n} runners, got {len(ctx_runners)}"
+
+        # The template shows the selector bar iff runners|length > 1
+        selector_visible = len(ctx_runners) > 1
+        if n > 1:
+            assert selector_visible, "Selector bar should be visible when >1 runners"
         else:
-            preferred = runners[0]
-            obj = _FakeObj(hostid="12345")
-            ctx = _build_zabbix_context(obj, "device", preferred)
-
-            ctx_runners = list(ctx["runners"])
-            assert len(ctx_runners) == n, f"Context should contain {n} runners, got {len(ctx_runners)}"
-
-            # The template shows the selector bar iff runners|length > 1
-            selector_visible = len(ctx_runners) > 1
-            if n > 1:
-                assert selector_visible, "Selector bar should be visible when >1 runners"
-            else:
-                assert not selector_visible, "Selector bar should be hidden when <=1 runners"
-    finally:
-        _mod.SynchronizationRunner.objects.all = original_all
+            assert not selector_visible, "Selector bar should be hidden when <=1 runners"
 
 
 @given(n=st.integers(min_value=1, max_value=6))
@@ -218,21 +212,15 @@ def test_runner_selector_lists_all_runners_with_preferred(n):
     runners = _FakeQuerySet(_FakeRunner(pk=i, name=f"runner-{i}", preferred=(i == 0)) for i in range(n))
     preferred = runners[0]
 
-    original_all = _mod.SynchronizationRunner.objects.all
-    _mod.SynchronizationRunner.objects.all = lambda: runners
+    obj = _FakeObj(hostid="12345")
+    ctx = _build_zabbix_context(obj, "device", preferred, runners)
 
-    try:
-        obj = _FakeObj(hostid="12345")
-        ctx = _build_zabbix_context(obj, "device", preferred)
+    # All runners present in context
+    ctx_runners = list(ctx["runners"])
+    ctx_names = {r.name for r in ctx_runners}
+    expected_names = {f"runner-{i}" for i in range(n)}
+    assert ctx_names == expected_names, f"Expected runner names {expected_names}, got {ctx_names}"
 
-        # All runners present in context
-        ctx_runners = list(ctx["runners"])
-        ctx_names = {r.name for r in ctx_runners}
-        expected_names = {f"runner-{i}" for i in range(n)}
-        assert ctx_names == expected_names, f"Expected runner names {expected_names}, got {ctx_names}"
-
-        # Preferred runner is in context
-        assert ctx["preferred_runner"] is preferred, "preferred_runner in context should be the preferred runner"
-        assert ctx["preferred_runner"].pk == 0, "preferred_runner should have the correct pk"
-    finally:
-        _mod.SynchronizationRunner.objects.all = original_all
+    # Preferred runner is in context
+    assert ctx["preferred_runner"] is preferred, "preferred_runner in context should be the preferred runner"
+    assert ctx["preferred_runner"].pk == 0, "preferred_runner should have the correct pk"

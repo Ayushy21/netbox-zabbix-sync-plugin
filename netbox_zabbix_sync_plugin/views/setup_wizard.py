@@ -13,6 +13,7 @@ import logging
 
 from django import forms as django_forms
 from django.contrib import messages
+from django.db.models import Q
 from django.shortcuts import redirect, render
 from django.views.generic import View
 
@@ -38,12 +39,31 @@ from ..views.bootstrap import (
     _get_custom_field_defs_from_runner,
     _get_custom_link_defs,
 )
+from .mixins import RunnerPermissionMixin
 
 logger = logging.getLogger(__name__)
 
 SESSION_RUNNER_ID = "wizard_runner_id"
 SESSION_STEP = "wizard_step"
 SESSION_NETBOX_URL = "wizard_netbox_url"
+
+# Local mode creates the service account, its object permissions and API token,
+# so the user must be allowed to do that by hand.
+LOCAL_MODE_PERMISSIONS = (
+    "users.add_user",
+    "users.change_user",
+    "users.add_objectpermission",
+    "users.change_objectpermission",
+    "users.add_token",
+    "users.delete_token",
+)
+
+# Step 4 bootstrap options and the NetBox permission each one needs
+BOOTSTRAP_PERMISSIONS = {
+    "create_custom_fields": "extras.add_customfield",
+    "create_config_contexts": "extras.add_configcontext",
+    "create_custom_links": "extras.add_customlink",
+}
 
 # Form fields that are BooleanField in SetupWizardStep3Form
 _BOOLEAN_FIELDS = frozenset(
@@ -104,10 +124,26 @@ def _config_to_form_initial(config: dict[str, str]) -> dict:
     return initial
 
 
-class SetupWizardStep1View(View):
+def _runners_user_cannot_change(user, lookup: Q):
+    """Return runners matching ``lookup`` that the user is not allowed to change."""
+    changeable = SynchronizationRunner.objects.restrict(user, "change").values("pk")
+    return SynchronizationRunner.objects.filter(lookup).exclude(pk__in=changeable)
+
+
+class SetupWizardStep1View(RunnerPermissionMixin, View):
     """Step 1: Mode selection + credentials, validate connectivity, create Runner."""
 
     template_name = "netbox_zabbix_sync_plugin/setup_wizard_step1.html"
+    runner_actions = {"GET": "add", "POST": "add"}
+
+    def _forbidden(self, request, form, message):
+        messages.error(request, message)
+        return render(
+            request,
+            self.template_name,
+            {"form": form, "service_account_exists": service_account_exists()},
+            status=403,
+        )
 
     def get(self, request):
         account_exists = service_account_exists()
@@ -159,6 +195,14 @@ class SetupWizardStep1View(View):
         url = form.cleaned_data["url"]
         token = form.cleaned_data["token"]
 
+        # update_or_create() below overwrites an existing runner with this URL
+        if _runners_user_cannot_change(request.user, Q(url=url)).exists():
+            return self._forbidden(
+                request,
+                form,
+                "A runner with this URL already exists and you do not have permission to change it.",
+            )
+
         # Validate connectivity via health check (unauthenticated GET /)
         client = HMACClient(url, token)
         try:
@@ -198,6 +242,22 @@ class SetupWizardStep1View(View):
         """Local mode: create runner with blank url/token, create service account."""
         account_exists = service_account_exists()
         password = form.cleaned_data.get("service_account_password") or None
+
+        if not request.user.has_perms(LOCAL_MODE_PERMISSIONS):
+            return self._forbidden(
+                request,
+                form,
+                "Setting up a local runner creates a service account with its own API token and permissions. "
+                "You need permission to add and change users, object permissions and API tokens.",
+            )
+
+        # update_or_create() below overwrites "Local Runner", and a new token affects every local runner
+        if _runners_user_cannot_change(request.user, Q(mode=RunnerMode.LOCAL) | Q(name="Local Runner")).exists():
+            return self._forbidden(
+                request,
+                form,
+                "A local runner already exists and you do not have permission to change it.",
+            )
 
         try:
             _user, token_plaintext = ensure_service_account(password)
@@ -244,20 +304,26 @@ class SetupWizardStep1View(View):
         return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step2")
 
 
-class SetupWizardStep2View(View):
+class WizardRunnerMixin(RunnerPermissionMixin):
+    """Steps 2-4 change the runner created in step 1, so they need change permission on it."""
+
+    runner_actions = {"GET": "change", "POST": "change"}
+    wizard_step: int
+
+    def _get_runner(self, request):
+        """Return the wizard's runner, or None when the session is missing, expired or not permitted."""
+        runner_id = request.session.get(SESSION_RUNNER_ID)
+        step = request.session.get(SESSION_STEP, 0)
+        if not runner_id or step < self.wizard_step:
+            return None
+        return self.runners.filter(pk=runner_id).first()
+
+
+class SetupWizardStep2View(WizardRunnerMixin, View):
     """Step 2: Collect connect config and POST to /connect_config."""
 
     template_name = "netbox_zabbix_sync_plugin/setup_wizard_step2.html"
-
-    def _get_runner(self, request):
-        runner_id = request.session.get(SESSION_RUNNER_ID)
-        step = request.session.get(SESSION_STEP, 0)
-        if not runner_id or step < 2:
-            return None
-        try:
-            return SynchronizationRunner.objects.get(pk=runner_id)
-        except SynchronizationRunner.DoesNotExist:
-            return None
+    wizard_step = 2
 
     def _is_local(self, runner):
         return runner.mode == RunnerMode.LOCAL
@@ -387,20 +453,11 @@ class SetupWizardStep2View(View):
         return redirect("plugins:netbox_zabbix_sync_plugin:setup_wizard_step3")
 
 
-class SetupWizardStep3View(View):
+class SetupWizardStep3View(WizardRunnerMixin, View):
     """Step 3: Collect sync config and POST to /sync_config."""
 
     template_name = "netbox_zabbix_sync_plugin/setup_wizard_step3.html"
-
-    def _get_runner(self, request):
-        runner_id = request.session.get(SESSION_RUNNER_ID)
-        step = request.session.get(SESSION_STEP, 0)
-        if not runner_id or step < 3:
-            return None
-        try:
-            return SynchronizationRunner.objects.get(pk=runner_id)
-        except SynchronizationRunner.DoesNotExist:
-            return None
+    wizard_step = 3
 
     def _is_local(self, runner):
         return runner.mode == RunnerMode.LOCAL
@@ -551,22 +608,12 @@ DEFAULT_CUSTOM_FIELDS = [
 ]
 
 
-class SetupWizardStep4View(View):
+class SetupWizardStep4View(WizardRunnerMixin, View):
     """Step 4: Bootstrap — create custom fields, config contexts, custom links, sync schedule."""
 
     template_name = "netbox_zabbix_sync_plugin/setup_wizard_step4.html"
     complete_template_name = "netbox_zabbix_sync_plugin/setup_wizard_complete.html"
-
-    def _get_runner(self, request):
-        """Validate session state and return runner, or None."""
-        runner_id = request.session.get(SESSION_RUNNER_ID)
-        step = request.session.get(SESSION_STEP, 0)
-        if not runner_id or step < 4:
-            return None
-        try:
-            return SynchronizationRunner.objects.get(pk=runner_id)
-        except SynchronizationRunner.DoesNotExist:
-            return None
+    wizard_step = 4
 
     def _get_custom_fields(self, runner):
         """Resolve custom field defs from runner's sync config, with fallback.
@@ -642,6 +689,18 @@ class SetupWizardStep4View(View):
 
         if not form.is_valid():
             return render(request, self.template_name, self._build_context(form, runner, custom_fields))
+
+        missing = [
+            permission
+            for option, permission in BOOTSTRAP_PERMISSIONS.items()
+            if form.cleaned_data.get(option) and not request.user.has_perm(permission)
+        ]
+        if missing:
+            messages.error(
+                request,
+                "You do not have permission to create everything you selected. Missing: " + ", ".join(missing),
+            )
+            return render(request, self.template_name, self._build_context(form, runner, custom_fields), status=403)
 
         results = {}
         has_error = False

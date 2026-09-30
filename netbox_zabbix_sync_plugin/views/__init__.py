@@ -39,7 +39,8 @@ from .synchronization_runner import (
     SynchronizationRunnerListView,
     SynchronizationRunnerView,
 )
-from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView, ZabbixTabFetchView
+from .zabbix_tab import DeviceZabbixTabView, VMZabbixTabView
+from .zabbix_tab_fetch import ZabbixTabFetchView
 
 __all__ = (
     "ConnectConfigView",

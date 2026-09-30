@@ -8,27 +8,22 @@ import logging
 
 from dcim.models import Device
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect
+from django.shortcuts import redirect
 from django.views.generic import View
 from virtualization.models import VirtualMachine
 
-from ..models import SynchronizationRunner
 from ..services import WebserverError, get_backend
+from .mixins import RunnerPermissionMixin, restrict_object
 
 logger = logging.getLogger(__name__)
 
 
-def _get_runner():
-    """Get the first available runner. Returns None if no runners exist."""
-    return SynchronizationRunner.objects.first()
-
-
-class DeviceForceSyncView(View):
+class DeviceForceSyncView(RunnerPermissionMixin, View):
     """POST: trigger sync for a single device."""
 
     def post(self, request, pk):
-        device = get_object_or_404(Device, pk=pk)
-        runner = _get_runner()
+        device = restrict_object(Device, request.user, pk)
+        runner = self.runners.first()
 
         if not runner:
             messages.error(request, "No synchronization runner configured.")
@@ -50,12 +45,12 @@ class DeviceForceSyncView(View):
         return redirect(device.get_absolute_url())
 
 
-class VMForceSyncView(View):
+class VMForceSyncView(RunnerPermissionMixin, View):
     """POST: trigger sync for a single virtual machine."""
 
     def post(self, request, pk):
-        vm = get_object_or_404(VirtualMachine, pk=pk)
-        runner = _get_runner()
+        vm = restrict_object(VirtualMachine, request.user, pk)
+        runner = self.runners.first()
 
         if not runner:
             messages.error(request, "No synchronization runner configured.")

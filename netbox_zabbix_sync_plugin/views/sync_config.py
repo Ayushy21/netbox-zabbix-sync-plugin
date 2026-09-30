@@ -7,24 +7,24 @@ Display, edit, and delete sync config keys stored on the webserver.
 import logging
 
 from django.contrib import messages
-from django.shortcuts import get_object_or_404, redirect, render
+from django.shortcuts import redirect, render
 from django.views.generic import View
 
 from ..forms.setup_wizard import SYNC_CONFIG_CATEGORIES
 from ..forms.sync_config import SyncConfigEditForm
-from ..models import SynchronizationRunner
 from ..services import WebserverError, get_backend
+from .mixins import RunnerPermissionMixin
 
 logger = logging.getLogger(__name__)
 
 
-class SyncConfigView(View):
+class SyncConfigView(RunnerPermissionMixin, View):
     """Display sync config grouped by category."""
 
     template_name = "netbox_zabbix_sync_plugin/sync_config.html"
 
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
 
         try:
             backend = get_backend(runner)
@@ -57,17 +57,18 @@ class SyncConfigView(View):
         )
 
 
-class SyncConfigEditView(View):
+class SyncConfigEditView(RunnerPermissionMixin, View):
     """Edit sync config and send PATCH with only changed fields."""
 
     template_name = "netbox_zabbix_sync_plugin/sync_config_edit.html"
+    runner_actions = {"GET": "change", "POST": "change"}
 
     def _get_current_config(self, runner):
         backend = get_backend(runner)
         return backend.get_sync_config()
 
     def get(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
 
         try:
             config = self._get_current_config(runner)
@@ -91,7 +92,7 @@ class SyncConfigEditView(View):
         )
 
     def post(self, request, pk):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
         form = SyncConfigEditForm(request.POST)
 
         if not form.is_valid():
@@ -167,11 +168,11 @@ class SyncConfigEditView(View):
         return redirect("plugins:netbox_zabbix_sync_plugin:sync_config", pk=pk)
 
 
-class SyncConfigDeleteKeyView(View):
+class SyncConfigDeleteKeyView(RunnerPermissionMixin, View):
     """Delete a single sync config key."""
 
     def post(self, request, pk, key):
-        runner = get_object_or_404(SynchronizationRunner, pk=pk)
+        runner = self.get_runner(pk)
 
         try:
             backend = get_backend(runner)
