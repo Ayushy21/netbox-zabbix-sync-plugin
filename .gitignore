@@ -329,6 +329,9 @@ ipython_config.py
 .pdm-python
 .pdm-build/
 
+# setuptools_scm-generated version file
+netbox_zabbix_sync_plugin/_version.py
+
 # pixi
 #   Similar to Pipfile.lock, it is generally recommended to include pixi.lock in version control.
 # pixi.lock

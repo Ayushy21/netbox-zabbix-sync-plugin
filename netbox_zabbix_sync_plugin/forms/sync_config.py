@@ -43,7 +43,6 @@ class SyncConfigEditForm(forms.Form):
     hostgroup_format = forms.CharField(label="Host Group Format")
     traverse_regions = forms.BooleanField(label="Traverse Regions", required=False)
     traverse_site_groups = forms.BooleanField(label="Traverse Site Groups", required=False)
-    extended_site_properties = forms.BooleanField(label="Extended Site Properties", required=False)
 
     # --- Inventory ---
     inventory_mode = forms.ChoiceField(label="Inventory Mode", choices=INVENTORY_MODE_CHOICES)
@@ -124,7 +123,6 @@ class SyncConfigEditForm(forms.Form):
         "create_journal",
         "traverse_regions",
         "traverse_site_groups",
-        "extended_site_properties",
         "inventory_sync",
         "tag_sync",
         "tag_lower",

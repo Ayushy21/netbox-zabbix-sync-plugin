@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
+### Changed
+- Bumped the `netbox-zabbix-sync` dependency from 4.0.1 to 4.2.0, which adds support for Zabbix 8.0
+
+### Removed
+- The `extended_site_properties` sync option, which was removed from the netbox-zabbix-sync library in 4.2.0, is no longer shown in the sync config form or the setup wizard
+
+## [0.5.2] - 2026-09-30
+
+### Fixed
+- The package version is now derived from the git tag via `setuptools_scm`, instead of a hardcoded string in `pyproject.toml` and `netbox_zabbix_sync_plugin/__init__.py`. Those two files had drifted from the actual release tag (`v0.5.1` was tagged without updating them), which made the automated PyPI publish step build version `0.5.0` again — a version that already existed on PyPI — and fail silently. `v0.5.1` was never published to PyPI as a result; this release (`0.5.2`) is the first one after the fix and supersedes it.
+- The PyPI publish workflow now triggers on publishing a GitHub Release rather than on every tag push, and verifies the built package version matches the release tag before uploading.
+
 ### Security
 - All plugin pages now enforce NetBox permissions. Previously any logged-in user could view and change connect config (NetBox/Zabbix credentials) and sync config, run the setup wizard, trigger syncs and read sync logs and Zabbix data. Viewing requires `view_synchronizationrunner`, changing or starting a sync requires `change_synchronizationrunner`, and NetBox permission constraints are honoured (a runner excluded by a constraint returns 404).
 - The setup wizard can no longer be used to gain privileges:

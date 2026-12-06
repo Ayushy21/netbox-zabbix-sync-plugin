@@ -117,5 +117,12 @@ Before you submit a pull request, check that it meets these guidelines:
 ## Deploying
 
 A reminder for the maintainers on how to deploy.
+
+The package version is derived automatically from the git tag via
+`setuptools_scm` — there is no version number to edit in `pyproject.toml` or
+`netbox_zabbix_sync_plugin/__init__.py`.
+
 Make sure all your changes are committed (including an entry in CHANGELOG.md) and that all tests pass.
-Then in the github project go to `Releases` and create a new release with a new tag.  This will automatically upload the release to pypi:
+Then in the github project go to `Releases` and create a new release with a new tag (e.g. `v0.6.0`).
+Publishing the Release (not just pushing the tag) triggers the PyPI publish workflow, which builds the
+package and verifies the built version matches the tag before uploading:

@@ -4,8 +4,17 @@ This document tracks the minimum and maximum supported NetBox versions for each 
 
 | Plugin Version | Minimum NetBox Version | Maximum NetBox Version |
 |----------------|------------------------|------------------------|
-| 0.5.0 | 4.5.0 | 4.7.99 |
+| 0.5.0+ | 4.5.0 | 4.7.99 |
 | 0.1.0 | 4.5.0 | 4.5.99 |
+
+## Zabbix compatibility
+
+Zabbix support is provided by the bundled `netbox-zabbix-sync` library.
+
+| Plugin Version | netbox-zabbix-sync | Zabbix versions |
+|----------------|--------------------|-----------------|
+| 0.6.0+ | 4.2.0 | 8.0, plus the versions supported by netbox-zabbix-sync 4.2.0 |
+| 0.5.0 - 0.5.2 | 4.0.1 | see netbox-zabbix-sync 4.0.1 |
 
 ## Known issues
 

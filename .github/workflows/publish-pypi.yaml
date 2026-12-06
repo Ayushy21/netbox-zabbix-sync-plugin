@@ -1,7 +1,21 @@
 # see: https://packaging.python.org/en/latest/guides/publishing-package-distribution-releases-using-github-actions-ci-cd-workflows/
 name: Publish Python 🐍 distribution 📦 to PyPI
 
-on: push
+# Publish only when a GitHub Release is published, not on every tag push.
+# This gives a deliberate, visible step (with release notes) before anything
+# reaches PyPI, and avoids building/publishing on tags that were pushed
+# without the version-controlling files being updated (the version itself is
+# derived from the tag by setuptools_scm, so any pushed tag is buildable, but
+# a Release is the intentional "ship this" action).
+#
+# The `release` event fires regardless of which branch the tagged commit is
+# on — a Release can be drafted from a feature branch or `develop` just as
+# easily as from `main`. GitHub's `target_commitish` field is not a reliable
+# guard here (it's only used when the tag doesn't exist yet), so the "Verify
+# the release is on main" step below checks it directly with git instead.
+on:
+  release:
+    types: [published]
 
 jobs:
   build:
@@ -10,6 +24,15 @@ jobs:
 
     steps:
     - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0  # full history + tags, required by setuptools_scm and the main-branch check below
+    - name: Verify the release is on main
+      run: |
+        git fetch origin main --quiet
+        if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+          echo "::error::Release commit $GITHUB_SHA is not on main. Refusing to publish releases cut from other branches."
+          exit 1
+        fi
     - name: Set up Python
       uses: actions/setup-python@v6
       with:
@@ -22,6 +45,16 @@ jobs:
         --user
     - name: Build a binary wheel and a source tarball
       run: python3 -m build
+    - name: Verify the built version matches the release tag
+      run: |
+        expected="${GITHUB_REF_NAME#v}"
+        built=$(ls dist/*.whl | sed -E 's/.*netbox_zabbix_sync_plugin-([^-]+)-py3.*/\1/')
+        echo "Release tag: $GITHUB_REF_NAME (expected version: $expected)"
+        echo "Built version: $built"
+        if [ "$built" != "$expected" ]; then
+          echo "::error::Built version ($built) does not match the release tag ($expected). Refusing to publish."
+          exit 1
+        fi
     - name: Store the distribution packages
       uses: actions/upload-artifact@v6
       with:
@@ -31,7 +64,6 @@ jobs:
   publish-to-pypi:
     name: >-
       Publish Python 🐍 distribution 📦 to PyPI
-    if: startsWith(github.ref, 'refs/tags/')  # only publish to PyPI on tag pushes
     needs:
     - build
     runs-on: ubuntu-latest
