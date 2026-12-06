@@ -75,7 +75,6 @@ _BOOLEAN_FIELDS = frozenset(
         "create_journal",
         "traverse_regions",
         "traverse_site_groups",
-        "extended_site_properties",
         "inventory_sync",
         "tag_sync",
         "tag_lower",

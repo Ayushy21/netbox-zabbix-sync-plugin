@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.12.0"
 
 [manifest]
@@ -879,6 +879,18 @@ wheels = [
 ]
 
 [[package]]
+name = "j2ipaddr"
+version = "1.1.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "netaddr" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/af/d4/bafb1d985de3bc8f8447538276e9442bcc40bc81dab9a41b5d69329d651f/j2ipaddr-1.1.1.tar.gz", hash = "sha256:2116ae29de9071bd461cdc30c26005098cc91a8dd42f06e331196679f73aa5a1", size = 16424, upload-time = "2026-10-27T13:11:27.721Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/2a/c4/a827bb7bc8d5e185589dbe3791ca3eb3e3f9f5dd4175e1daf8cd9dda26cb/j2ipaddr-1.1.1-py3-none-any.whl", hash = "sha256:867e312f99621baf48a983893cddf2dd924bd78deaf2f9773114ef9fe24a58d4", size = 16802, upload-time = "2026-10-27T13:11:26.89Z" },
+]
+
+[[package]]
 name = "jinja2"
 version = "3.1.6"
 source = { registry = "https://pypi.org/simple" }
@@ -1199,21 +1211,25 @@ wheels = [
 
 [[package]]
 name = "netbox-zabbix-sync"
-version = "4.0.1"
+version = "4.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "igraph" },
+    { name = "j2ipaddr" },
+    { name = "jinja2" },
     { name = "pynetbox" },
+    { name = "python-dateutil" },
+    { name = "python-jsonpath" },
+    { name = "tenacity" },
     { name = "zabbix-utils" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/c6/68/72dafcf122c481f0d9e7d2d6342435a6056d1aadaa80d384d3f34baca071/netbox_zabbix_sync-4.0.1.tar.gz", hash = "sha256:8e28bd122d38963a066dc9a089c0652cb57da9f6a0ef147edf1ab8d10c8e3f20", size = 94495, upload-time = "2026-03-25T09:09:10.579Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f5/46/96971618c1cd3fcbc7419c2ebdb0fc888f596c7430c0137eb8133374e255/netbox_zabbix_sync-4.2.0.tar.gz", hash = "sha256:dc006bb690e6fd846870c3bdb43c07858756ec7a37c73e5ad48d4a9ff979a4cc", size = 203963, upload-time = "2026-11-23T13:24:32.933Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/40/d9/fc36e6e30fb381580f8270230db2ce4735a33d0cc457307dab0a917fafce/netbox_zabbix_sync-4.0.1-py3-none-any.whl", hash = "sha256:31555d99158156970c293f6aba4f7d71d14035a2b736a37eb84a44cefcbcc726", size = 42531, upload-time = "2026-03-25T09:09:09.397Z" },
+    { url = "https://files.pythonhosted.org/packages/fc/b1/988744a1a7864fc52e8cf758ace548a46364c95998d8bcb61e1094ebaa5d/netbox_zabbix_sync-4.2.0-py3-none-any.whl", hash = "sha256:40e27b12fca27bf0ef5765fe7577c02e1205eafa036b1830b970805200730094", size = 48017, upload-time = "2026-11-23T13:24:31.796Z" },
 ]
 
 [[package]]
 name = "netbox-zabbix-sync-plugin"
-version = "0.5.0"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
@@ -1237,7 +1253,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "cryptography" },
-    { name = "netbox-zabbix-sync", specifier = "==4.0.1" },
+    { name = "netbox-zabbix-sync", specifier = "==4.2.0" },
     { name = "zabbix-utils", specifier = ">=2.0.0" },
 ]
 
@@ -1568,15 +1584,16 @@ wheels = [
 
 [[package]]
 name = "pynetbox"
-version = "7.8.0"
+version = "7.9.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "requests" },
+    { name = "urllib3" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0e/83/2fa04ce44f3b8b5f6090d9cfd6a4b0a8f6945aa304e2c69901cfe53a36d0/pynetbox-7.8.0.tar.gz", hash = "sha256:c359e9b9ed599d145a987c755dbe786da967caf236e3afe1e94a154cf5aeab5c", size = 138670, upload-time = "2026-06-18T16:35:33.983Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/58/66/9156cd3486c9017be6923e2e44e01110a85dcdfdf7a03558aadbaf4ffc4d/pynetbox-7.9.0.tar.gz", hash = "sha256:a50e5caa07df1795a9706e5262a864cf371ae63592585191c1ad361d42695d8b", size = 149198, upload-time = "2026-10-08T21:48:15.788Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/96/ec/bf45fc25fa1e41840a1240cd90851cc4ae9c32bbeab74512582fa7394ac3/pynetbox-7.8.0-py3-none-any.whl", hash = "sha256:1dbcee4479d5aeefff42d5c115f6f7aae68ea61f905b68bde33fe0c543db773d", size = 54271, upload-time = "2026-06-18T16:35:32.848Z" },
+    { url = "https://files.pythonhosted.org/packages/4f/ce/7dbb8a2ec85161af46d2004f8669f8ae22eb133c7b45247aa884a62f16ae/pynetbox-7.9.0-py3-none-any.whl", hash = "sha256:f0bc3c07f71ae9d564f14b37111fc749084601ed98d5c3c1ec8e94a08810892f", size = 56109, upload-time = "2026-10-08T21:48:14.805Z" },
 ]
 
 [[package]]
@@ -1617,6 +1634,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/0c/57/250bd238b966cece44328235eb85290045d059265fdaf7527a3a958123db/python_discovery-1.6.1.tar.gz", hash = "sha256:cf87d3627dfb4412437fdd5b13eae402607722998d21567993aedbc59b23c15e", size = 84338, upload-time = "2026-09-18T01:31:53.971Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/16/7d/e9ffbadfbf89c93848412d04594135c4ae8c1d37d9e053b9c3ed718fabc4/python_discovery-1.6.1-py3-none-any.whl", hash = "sha256:d43fcdef879fe795352bd13ccf8d185ba5a9f86f36cfcd00529f596e737442b3", size = 38664, upload-time = "2026-09-18T01:31:52.448Z" },
+]
+
+[[package]]
+name = "python-jsonpath"
+version = "2.3.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/3f/29/c9e0c39ed2d4b85695f6caa1e05e36db125478fe70a83409d32d57407769/python_jsonpath-2.3.0.tar.gz", hash = "sha256:d141741899950da3183415e66d4d5037d5423e307845cbd0a814605d324749f7", size = 54500, upload-time = "2026-11-22T07:11:48.21Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b2/ff/4ca86e5785f98f8d4d5dfbe72a674a36243f18c758754504f9f3252205bb/python_jsonpath-2.3.0-py3-none-any.whl", hash = "sha256:df4dad45cda24635d4a3e683bd29dc6396dea1b3b82fc8ae5cf1ceedc02652ce", size = 68527, upload-time = "2026-11-22T07:11:47.039Z" },
 ]
 
 [[package]]
@@ -2006,6 +2032,15 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/11/00/416d2ba54d7d58a7f7c61bf62dfeb48fd553cf49614daf83312f2d2c156e/tablib-3.9.0.tar.gz", hash = "sha256:1b6abd8edb0f35601e04c6161d79660fdcde4abb4a54f66cc9f9054bd55d5fe2", size = 125565, upload-time = "2025-10-15T18:21:56.263Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/66/6b/32e51d847148b299088fc42d3d896845fd09c5247190133ea69dbe71ba51/tablib-3.9.0-py3-none-any.whl", hash = "sha256:eda17cd0d4dda614efc0e710227654c60ddbeb1ca92cdcfc5c3bd1fc5f5a6e4a", size = 49580, upload-time = "2025-10-15T18:21:44.185Z" },
+]
+
+[[package]]
+name = "tenacity"
+version = "9.2.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/82/9e/497c1c8ebe5a5b5d1d4a7511aea22c0bb1a97e3170d98abdef0e1b34265a/tenacity-9.2.1.tar.gz", hash = "sha256:a606b5c808d0cded4a359d5b9932d867ff2a6a6b64d37350260fd01bbdf83839", size = 58261, upload-time = "2026-10-07T12:13:01.633Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d6/26/1ff2b0721ac66a3ec5b1402b333110b352ab0a8724052ac279a7b82d40c4/tenacity-9.2.1-py3-none-any.whl", hash = "sha256:9e56f17539296baab7beabb08b92f6ee3d7be92d8be72d763360677c2ad6580e", size = 32310, upload-time = "2026-10-07T12:13:00.102Z" },
 ]
 
 [[package]]

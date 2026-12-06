@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
+### Changed
+- Bumped the `netbox-zabbix-sync` dependency from 4.0.1 to 4.2.0, which adds support for Zabbix 8.0
+
+### Removed
+- The `extended_site_properties` sync option, which was removed from the netbox-zabbix-sync library in 4.2.0, is no longer shown in the sync config form or the setup wizard
+
 ## [0.5.2] - 2026-09-30
 
 ### Fixed

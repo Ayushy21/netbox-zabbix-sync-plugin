@@ -222,7 +222,6 @@ _FALLBACK_SYNC_CONFIG_DEFAULTS = {
     "hostgroup_format": "site/manufacturer/role",
     "traverse_regions": False,
     "traverse_site_groups": False,
-    "extended_site_properties": False,
     # Inventory
     "inventory_mode": "disabled",
     "inventory_sync": False,
@@ -315,7 +314,6 @@ SYNC_CONFIG_CATEGORIES = {
         "hostgroup_format",
         "traverse_regions",
         "traverse_site_groups",
-        "extended_site_properties",
     ],
     "Inventory": [
         "inventory_mode",
@@ -443,11 +441,6 @@ class SetupWizardStep3Form(forms.Form):
         label="Traverse Site Groups",
         required=False,
         initial=SYNC_CONFIG_DEFAULTS["traverse_site_groups"],
-    )
-    extended_site_properties = forms.BooleanField(
-        label="Extended Site Properties",
-        required=False,
-        initial=SYNC_CONFIG_DEFAULTS["extended_site_properties"],
     )
 
     # --- Inventory ---
@@ -608,7 +601,6 @@ class SetupWizardStep3Form(forms.Form):
             "create_journal",
             "traverse_regions",
             "traverse_site_groups",
-            "extended_site_properties",
             "inventory_sync",
             "tag_sync",
             "tag_lower",
