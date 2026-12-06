@@ -13,7 +13,8 @@ Zabbix support is provided by the bundled `netbox-zabbix-sync` library.
 
 | Plugin Version | netbox-zabbix-sync | Zabbix versions |
 |----------------|--------------------|-----------------|
-| 0.5.0 | 4.0.1 | see netbox-zabbix-sync 4.0.1 |
+| 0.6.0+ | 4.2.0 | 8.0, plus the versions supported by netbox-zabbix-sync 4.2.0 |
+| 0.5.0 - 0.5.2 | 4.0.1 | see netbox-zabbix-sync 4.0.1 |
 
 ## Known issues
 
