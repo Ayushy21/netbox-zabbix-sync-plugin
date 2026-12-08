@@ -30,7 +30,13 @@ _READ_OBJECT_TYPES = (
     ("dcim", "region"),
     ("dcim", "sitegroup"),
     ("dcim", "site"),
+    # Lazily fetched by pynetbox for hosts in a virtual chassis (extended_virtual_chassis)
+    ("dcim", "virtualchassis"),
     ("extras", "customfield"),
+    # Lazily fetched for full IP details (extended_ips)
+    ("ipam", "ipaddress"),
+    # Lazily fetched for every host with a tenant (tenant group for hostgroups)
+    ("tenancy", "tenant"),
     ("virtualization", "cluster"),
     ("virtualization", "virtualmachine"),
     ("netbox_zabbix_sync_plugin", "synclog"),
