@@ -23,6 +23,9 @@ SERVICE_ACCOUNT_USERNAME = "netbox-zabbix-sync"
 # Read-only object types (app_label, model)
 _READ_OBJECT_TYPES = (
     ("dcim", "device"),
+    # netbox-zabbix-sync >= 4.2.0 fetches all device roles on every run
+    # (role traversal for hostgroups), regardless of configuration.
+    ("dcim", "devicerole"),
     ("dcim", "devicetype"),
     ("dcim", "region"),
     ("dcim", "sitegroup"),
